@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Controllers\WaliSantri;
+
+use App\Enums\StatusDonasi;
+use App\Http\Controllers\Controller;
+use App\Models\Campaign;
+use App\Models\Product;
+use App\Models\TagihanSpp;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class DashboardController extends Controller
+{
+    /**
+     * Show the wali santri dashboard.
+     */
+    public function __invoke(Request $request): View
+    {
+        $user = $request->user();
+        $wallet = $user->wallet()->firstOrCreate([]);
+
+        $tagihans = TagihanSpp::query()
+            ->whereHas('santri', fn ($query) => $query->where('user_id', $user->id))
+            ->with('santri')
+            ->orderByDesc('bulan_tahun')
+            ->latest()
+            ->get();
+
+        $topUps = $wallet->transactions()
+            ->where('jenis', 'topup')
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        $products = Product::query()
+            ->tersedia()
+            ->orderBy('nama_produk')
+            ->get();
+
+        $orders = $user->orders()
+            ->with('items.product')
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        $campaigns = Campaign::query()
+            ->aktif()
+            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Success->value)])
+            ->latest()
+            ->get();
+
+        $donations = $user->donations()
+            ->with('campaign')
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        return view('wali-santri.dashboard', [
+            'user' => $user,
+            'wallet' => $wallet,
+            'santris' => $user->santris()->latest()->get(),
+            'tagihans' => $tagihans,
+            'topUps' => $topUps,
+            'products' => $products,
+            'orders' => $orders,
+            'campaigns' => $campaigns,
+            'donations' => $donations,
+            'announcements' => [
+                ['title' => 'Pembayaran SPP November', 'date' => '24 Okt 2026', 'body' => 'Mohon menyelesaikan administrasi sebelum tanggal 10 November 2026.'],
+                ['title' => 'Kunjungan Wali Santri', 'date' => '18 Okt 2026', 'body' => 'Kunjungan dibuka setiap Ahad pukul 08.00–15.00 WIB dengan pendaftaran mandiri.'],
+            ],
+        ]);
+    }
+}

@@ -1,0 +1,609 @@
+<x-layouts.dashboard
+    title="Dashboard Wali Santri"
+    subtitle="Daftarkan anak Anda dan pantau status pendaftaran santri baru langsung dari halaman ini."
+>
+    <section id="keuangan" class="mt-8 grid gap-6 lg:grid-cols-[1.15fr_1fr]" aria-labelledby="wallet-heading">
+        <div class="rounded-2xl border border-pine-100 bg-white p-6">
+            <span class="eyebrow">
+                <x-icon name="wallet" class="h-3.5 w-3.5" />
+                E-Wallet Santri
+            </span>
+
+            <div class="mt-5 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <p class="text-sm text-pine-900/55">Sisa saldo Anda</p>
+                    <p class="mt-1 text-4xl font-semibold tracking-tight text-pine-950">
+                        <x-rupiah :value="$wallet->saldo" />
+                    </p>
+                </div>
+                <span class="badge bg-pine-50 text-pine-700">
+                    <x-icon name="shield-check" class="h-3.5 w-3.5" />
+                    {{ $user->name }}
+                </span>
+            </div>
+
+            <form method="POST" action="{{ route('parent.wallet.topup') }}" class="mt-6 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+                @csrf
+
+                <x-form-input
+                    name="nominal"
+                    label="Request Top-Up Saldo"
+                    type="number"
+                    min="10000"
+                    max="10000000"
+                    step="1000"
+                    inputmode="numeric"
+                    placeholder="Contoh: 250000"
+                    required
+                />
+
+                <button type="submit" class="btn btn-primary w-full sm:w-auto">
+                    Request Top-Up
+                    <x-icon name="plus" class="h-4 w-4" />
+                </button>
+            </form>
+
+            <p class="mt-3 flex items-start gap-2 text-xs leading-relaxed text-pine-900/50">
+                <x-icon name="clock" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Minimal top up Rp 10.000. Saldo bertambah setelah admin menyetujui pengajuan.
+            </p>
+        </div>
+
+        <aside class="relative overflow-hidden rounded-2xl bg-pine-900 p-6 text-white" aria-labelledby="topup-history-heading">
+            <div class="pattern-dots pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
+
+            <div class="relative">
+                <h2 id="topup-history-heading" class="text-lg font-semibold tracking-tight">Pengajuan top up</h2>
+                <p class="mt-1 text-sm text-pine-100/65">Riwayat lima pengajuan terakhir Anda.</p>
+
+                <ul class="mt-5 space-y-2.5">
+                    @forelse ($topUps as $topUp)
+                        <li class="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+                            <div>
+                                <p class="text-sm font-semibold">
+                                    <x-rupiah :value="$topUp->nominal" />
+                                </p>
+                                <p class="mt-0.5 text-xs text-pine-100/55">
+                                    {{ $topUp->created_at->locale('id')->translatedFormat('d M Y, H:i') }} WIB
+                                </p>
+                            </div>
+                            <span @class([
+                                'badge',
+                                'bg-white/10 text-sand-500' => $topUp->status->value === 'pending',
+                                'bg-pine-100/10 text-pine-100' => $topUp->status->value === 'success',
+                                'bg-red-500/15 text-red-200' => $topUp->status->value === 'failed',
+                            ])>
+                                {{ $topUp->status->label() }}
+                            </span>
+                        </li>
+                    @empty
+                        <li class="rounded-xl border border-dashed border-white/15 px-4 py-6 text-center text-xs text-pine-100/55">
+                            Belum ada pengajuan top up.
+                        </li>
+                    @endforelse
+                </ul>
+
+                <p class="mt-4 flex items-start gap-2 border-t border-white/10 pt-4 text-xs leading-relaxed text-pine-100/55">
+                    <x-icon name="clock" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    Pengajuan diproses admin pada jam kerja pesantren.
+                </p>
+            </div>
+        </aside>
+    </section>
+
+    <section id="tagihan-spp" class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="tagihan-heading">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
+            <div>
+                <h2 id="tagihan-heading" class="text-lg font-semibold tracking-tight text-pine-950">Tagihan SPP</h2>
+                <p class="mt-1 text-sm text-pine-900/55">Tagihan SPP seluruh anak Anda, dibayar langsung dari saldo E-Wallet.</p>
+            </div>
+            <span class="badge bg-pine-50 text-pine-700">
+                <x-icon name="receipt" class="h-3.5 w-3.5" />
+                {{ $tagihans->count() }} tagihan
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[760px] text-left text-sm">
+                <thead>
+                    <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
+                        <th scope="col" class="px-6 py-3">Santri</th>
+                        <th scope="col" class="px-6 py-3">Periode</th>
+                        <th scope="col" class="px-6 py-3">Nominal</th>
+                        <th scope="col" class="px-6 py-3">Status</th>
+                        <th scope="col" class="px-6 py-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-pine-100">
+                    @forelse ($tagihans as $tagihan)
+                        <tr class="transition hover:bg-pine-50/40">
+                            <td class="px-6 py-4">
+                                <p class="font-semibold text-pine-950">{{ $tagihan->santri->nama_lengkap }}</p>
+                                <p class="mt-0.5 font-mono text-xs text-pine-900/50">{{ $tagihan->santri->nisn }}</p>
+                            </td>
+                            <td class="px-6 py-4 text-pine-900/70">{{ $tagihan->periodeLabel() }}</td>
+                            <td class="px-6 py-4 font-semibold text-pine-950">
+                                <x-rupiah :value="$tagihan->nominal" />
+                            </td>
+                            <td class="px-6 py-4">
+                                <span @class([
+                                    'badge',
+                                    'bg-sand-100 text-sand-600' => ! $tagihan->isLunas(),
+                                    'bg-pine-100 text-pine-800' => $tagihan->isLunas(),
+                                ])>
+                                    {{ $tagihan->status->label() }}
+                                </span>
+                                @if ($tagihan->paid_at)
+                                    <p class="mt-1 text-[11px] text-pine-900/45">
+                                        Dibayar {{ $tagihan->paid_at->locale('id')->translatedFormat('d M Y') }}
+                                    </p>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                @if ($tagihan->isLunas())
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-pine-700">
+                                        <x-icon name="check" class="h-3.5 w-3.5" />
+                                        Sudah dibayar
+                                    </span>
+                                @else
+                                    <form
+                                        method="POST"
+                                        action="{{ route('parent.tagihan.bayar', $tagihan) }}"
+                                        class="inline-flex"
+                                        onsubmit="return confirm('Bayar tagihan {{ $tagihan->periodeLabel() }} menggunakan saldo E-Wallet?')"
+                                    >
+                                        @csrf
+                                        @method('PATCH')
+
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
+                                            <x-icon name="wallet" class="h-3.5 w-3.5" />
+                                            Bayar pakai Saldo
+                                        </button>
+                                    </form>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-6 py-12 text-center">
+                                <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-pine-50 text-pine-700">
+                                    <x-icon name="receipt" class="h-6 w-6" />
+                                </span>
+                                <p class="mt-3 text-sm font-semibold text-pine-950">Belum ada tagihan SPP</p>
+                                <p class="mt-1 text-xs text-pine-900/50">Tagihan yang diterbitkan admin akan muncul di sini.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <p class="flex items-start gap-2 border-t border-pine-100 px-6 py-4 text-xs leading-relaxed text-pine-900/50">
+            <x-icon name="shield-check" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            Pembayaran memotong saldo E-Wallet secara langsung dan tercatat otomatis pada riwayat transaksi.
+        </p>
+    </section>
+
+    <section id="koperasi" class="mt-8" aria-labelledby="koperasi-heading">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <span class="eyebrow">
+                    <x-icon name="shopping-bag" class="h-3.5 w-3.5" />
+                    Koperasi Pondok
+                </span>
+                <h2 id="koperasi-heading" class="mt-3 text-xl font-semibold tracking-tight text-pine-950">Belanja kebutuhan santri</h2>
+                <p class="mt-1 text-sm text-pine-900/55">Pembelian langsung dibayar dari saldo E-Wallet Anda.</p>
+            </div>
+            <span class="badge bg-pine-50 text-pine-700">
+                <x-icon name="store" class="h-3.5 w-3.5" />
+                {{ $products->count() }} produk tersedia
+            </span>
+        </div>
+
+        @if ($products->isEmpty())
+            <div class="mt-6 rounded-2xl border border-dashed border-pine-200 bg-white px-6 py-12 text-center">
+                <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-pine-50 text-pine-700">
+                    <x-icon name="shopping-bag" class="h-6 w-6" />
+                </span>
+                <p class="mt-3 text-sm font-semibold text-pine-950">Belum ada produk</p>
+                <p class="mt-1 text-xs text-pine-900/50">Katalog koperasi akan tampil di sini setelah admin menambahkan produk.</p>
+            </div>
+        @else
+            <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                @foreach ($products as $product)
+                    <article class="flex flex-col rounded-2xl border border-pine-100 bg-white p-5 shadow-[0_18px_40px_-36px_rgba(6,37,26,0.6)]">
+                        <div class="flex items-start justify-between gap-3">
+                            <span class="grid h-10 w-10 place-items-center rounded-xl bg-pine-50 text-pine-700">
+                                <x-icon name="shopping-bag" class="h-5 w-5" />
+                            </span>
+                            <span class="badge bg-pine-50 text-pine-700">Stok {{ $product->stok }}</span>
+                        </div>
+
+                        <h3 class="mt-4 text-base font-semibold tracking-tight text-pine-950">{{ $product->nama_produk }}</h3>
+                        <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-pine-900/55">{{ $product->deskripsi }}</p>
+
+                        <p class="mt-3 text-lg font-semibold text-pine-950">
+                            <x-rupiah :value="$product->harga" />
+                        </p>
+
+                        <form
+                            method="POST"
+                            action="{{ route('parent.koperasi.beli', $product) }}"
+                            class="mt-auto flex items-end gap-2 pt-4"
+                            onsubmit="return confirm('Beli produk ini menggunakan saldo E-Wallet?')"
+                        >
+                            @csrf
+
+                            <div class="w-20">
+                                <label for="jumlah-{{ $product->id }}" class="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-pine-900/50">Jumlah</label>
+                                <input
+                                    id="jumlah-{{ $product->id }}"
+                                    name="jumlah"
+                                    type="number"
+                                    min="1"
+                                    max="{{ min(99, $product->stok) }}"
+                                    value="{{ old('jumlah', 1) }}"
+                                    required
+                                    class="w-full rounded-xl border border-pine-200 bg-white px-3 py-2.5 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                                >
+                            </div>
+
+                            <button type="submit" class="btn btn-primary flex-1 justify-center">
+                                <x-icon name="cart" class="h-4 w-4" />
+                                Beli
+                            </button>
+                        </form>
+                    </article>
+                @endforeach
+            </div>
+        @endif
+
+        <div class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="pesanan-saya-heading">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
+                <div>
+                    <h3 id="pesanan-saya-heading" class="text-lg font-semibold tracking-tight text-pine-950">Pesanan saya</h3>
+                    <p class="mt-1 text-sm text-pine-900/55">Lima pesanan koperasi terakhir beserta statusnya.</p>
+                </div>
+                <span class="badge bg-pine-50 text-pine-700">
+                    <x-icon name="package" class="h-3.5 w-3.5" />
+                    {{ $orders->count() }} pesanan
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[720px] text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
+                            <th scope="col" class="px-6 py-3">Pesanan</th>
+                            <th scope="col" class="px-6 py-3">Item</th>
+                            <th scope="col" class="px-6 py-3">Total</th>
+                            <th scope="col" class="px-6 py-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-pine-100">
+                        @forelse ($orders as $order)
+                            <tr class="transition hover:bg-pine-50/40">
+                                <td class="px-6 py-4">
+                                    <p class="font-mono text-xs font-semibold text-pine-900/70">{{ $order->kodePesanan() }}</p>
+                                    <p class="mt-0.5 text-[11px] text-pine-900/45">
+                                        {{ $order->created_at->locale('id')->translatedFormat('d M Y, H:i') }} WIB
+                                    </p>
+                                </td>
+                                <td class="px-6 py-4 text-pine-900/70">
+                                    {{ $order->items->map(fn ($item) => ($item->product?->nama_produk ?? 'Produk').' x'.$item->jumlah)->implode(', ') }}
+                                </td>
+                                <td class="px-6 py-4 font-semibold text-pine-950">
+                                    <x-rupiah :value="$order->total_harga" />
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span @class([
+                                        'badge',
+                                        'bg-sand-100 text-sand-600' => $order->status->value === 'pending',
+                                        'bg-pine-50 text-pine-700' => $order->status->value === 'diproses',
+                                        'bg-pine-100 text-pine-800' => $order->status->value === 'selesai',
+                                        'bg-red-100 text-red-700' => $order->status->value === 'dibatalkan',
+                                    ])>
+                                        {{ $order->status->label() }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-6 py-10 text-center text-xs text-pine-900/50">
+                                    Belum ada pesanan koperasi.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="flex items-start gap-2 border-t border-pine-100 px-6 py-4 text-xs leading-relaxed text-pine-900/50">
+                <x-icon name="shield-check" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Pembelian memotong saldo E-Wallet secara langsung. Pesanan yang dibatalkan admin akan mengembalikan saldo Anda.
+            </p>
+        </div>
+    </section>
+
+    <section id="donasi" class="mt-8" aria-labelledby="donasi-heading">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <span class="eyebrow">
+                    <x-icon name="heart" class="h-3.5 w-3.5" />
+                    Portal Donasi
+                </span>
+                <h2 id="donasi-heading" class="mt-3 text-xl font-semibold tracking-tight text-pine-950">Salurkan kebaikan</h2>
+                <p class="mt-1 text-sm text-pine-900/55">Donasi dipotong langsung dari saldo E-Wallet dan tercatat pada riwayat transaksi Anda.</p>
+            </div>
+            <span class="badge bg-pine-50 text-pine-700">
+                <x-icon name="heart" class="h-3.5 w-3.5" />
+                {{ $campaigns->count() }} campaign aktif
+            </span>
+        </div>
+
+        @if ($campaigns->isEmpty())
+            <div class="mt-6 rounded-2xl border border-dashed border-pine-200 bg-white px-6 py-12 text-center">
+                <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-pine-50 text-pine-700">
+                    <x-icon name="heart" class="h-6 w-6" />
+                </span>
+                <p class="mt-3 text-sm font-semibold text-pine-950">Belum ada campaign donasi</p>
+                <p class="mt-1 text-xs text-pine-900/50">Campaign yang dibuka admin akan tampil di sini.</p>
+            </div>
+        @else
+            <div class="mt-6 grid gap-4 lg:grid-cols-2">
+                @foreach ($campaigns as $campaign)
+                    <article class="flex flex-col rounded-2xl border border-pine-100 bg-white p-5 shadow-[0_18px_40px_-36px_rgba(6,37,26,0.6)]">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="grid h-10 w-10 place-items-center rounded-xl bg-pine-50 text-pine-700">
+                                    <x-icon :name="$campaign->ikon" class="h-5 w-5" />
+                                </span>
+                                <span class="badge bg-pine-50 text-pine-700">{{ $campaign->kategori }}</span>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-sand-100 px-3 py-1 text-[11px] font-semibold text-sand-600">
+                                <x-icon name="clock" class="h-3.5 w-3.5" />
+                                {{ $campaign->daysLeft() }} hari lagi
+                            </span>
+                        </div>
+
+                        <h3 class="mt-4 text-base font-semibold tracking-tight text-pine-950">{{ $campaign->judul }}</h3>
+                        <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-pine-900/55">{{ $campaign->deskripsi }}</p>
+
+                        <div class="mt-4">
+                            <div class="flex items-end justify-between gap-4">
+                                <p class="text-base font-semibold text-pine-950">
+                                    <x-rupiah :value="$campaign->terkumpul" />
+                                </p>
+                                <p class="text-sm font-semibold text-pine-700">{{ $campaign->progressPercentage() }}%</p>
+                            </div>
+                            <div
+                                class="progress-track mt-2"
+                                role="progressbar"
+                                aria-label="Progress donasi {{ $campaign->judul }}"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                                aria-valuenow="{{ $campaign->progressPercentage() }}"
+                            >
+                                <span class="progress-fill" style="--progress: {{ $campaign->progressPercentage() }}%"></span>
+                            </div>
+                            <p class="mt-2 text-[11px] text-pine-900/50">
+                                Terkumpul dari target <x-rupiah :value="$campaign->target_dana" />
+                            </p>
+                        </div>
+
+                        <p class="mt-3 inline-flex items-center gap-2 text-xs font-medium text-pine-900/60">
+                            <x-icon name="users" class="h-4 w-4 text-pine-600" />
+                            {{ number_format($campaign->donors_count, 0, ',', '.') }} donatur
+                        </p>
+
+                        <form
+                            method="POST"
+                            action="{{ route('parent.donasi.store', $campaign) }}"
+                            class="mt-auto flex items-end gap-2 border-t border-pine-100 pt-4"
+                            onsubmit="return confirm('Salurkan donasi ini menggunakan saldo E-Wallet?')"
+                        >
+                            @csrf
+
+                            <div class="flex-1">
+                                <label for="nominal-{{ $campaign->id }}" class="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-pine-900/50">Nominal donasi</label>
+                                <input
+                                    id="nominal-{{ $campaign->id }}"
+                                    name="nominal"
+                                    type="number"
+                                    min="10000"
+                                    max="100000000"
+                                    step="1000"
+                                    value="{{ old('nominal', 50000) }}"
+                                    inputmode="numeric"
+                                    required
+                                    class="w-full rounded-xl border border-pine-200 bg-white px-3 py-2.5 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                                >
+                            </div>
+
+                            <button type="submit" class="btn btn-primary justify-center">
+                                <x-icon name="heart" class="h-4 w-4" />
+                                Donasi
+                            </button>
+                        </form>
+                    </article>
+                @endforeach
+            </div>
+        @endif
+
+        <div class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="donasi-saya-heading">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
+                <div>
+                    <h3 id="donasi-saya-heading" class="text-lg font-semibold tracking-tight text-pine-950">Donasi saya</h3>
+                    <p class="mt-1 text-sm text-pine-900/55">Lima donasi terakhir beserta statusnya.</p>
+                </div>
+                <span class="badge bg-pine-50 text-pine-700">
+                    <x-icon name="heart" class="h-3.5 w-3.5" />
+                    {{ $donations->count() }} donasi
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[640px] text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
+                            <th scope="col" class="px-6 py-3">Campaign</th>
+                            <th scope="col" class="px-6 py-3">Tanggal</th>
+                            <th scope="col" class="px-6 py-3">Nominal</th>
+                            <th scope="col" class="px-6 py-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-pine-100">
+                        @forelse ($donations as $donation)
+                            <tr class="transition hover:bg-pine-50/40">
+                                <td class="px-6 py-4 font-semibold text-pine-950">
+                                    {{ $donation->campaign?->judul ?? 'Campaign dihapus' }}
+                                </td>
+                                <td class="px-6 py-4 text-pine-900/70">
+                                    {{ $donation->created_at->locale('id')->translatedFormat('d M Y, H:i') }} WIB
+                                </td>
+                                <td class="px-6 py-4 font-semibold text-pine-950">
+                                    <x-rupiah :value="$donation->nominal" />
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span @class([
+                                        'badge',
+                                        'bg-sand-100 text-sand-600' => $donation->status->value === 'pending',
+                                        'bg-pine-100 text-pine-800' => $donation->status->value === 'success',
+                                    ])>
+                                        {{ $donation->status->label() }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-6 py-10 text-center text-xs text-pine-900/50">
+                                    Belum ada donasi. Pilih campaign di atas untuk mulai menyalurkan kebaikan.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="flex items-start gap-2 border-t border-pine-100 px-6 py-4 text-xs leading-relaxed text-pine-900/50">
+                <x-icon name="shield-check" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Setiap donasi dicatat pada transaksi E-Wallet dan laporan penyaluran dilaporkan secara berkala.
+            </p>
+        </div>
+    </section>
+
+    <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="riwayat-psb-heading">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
+            <div>
+                <h2 id="riwayat-psb-heading" class="text-lg font-semibold tracking-tight text-pine-950">Riwayat pendaftaran anak</h2>
+                <p class="mt-1 text-sm text-pine-900/55">Semua pendaftaran yang Anda kirim beserta status kelulusannya.</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="badge bg-pine-50 text-pine-700">
+                    <x-icon name="users" class="h-3.5 w-3.5" />
+                    {{ $santris->count() }} pendaftaran
+                </span>
+                <a href="{{ route('psb.index') }}" class="btn btn-primary px-4 py-2.5 text-xs">
+                    <x-icon name="plus" class="h-3.5 w-3.5" />
+                    Daftarkan Santri Baru
+                </a>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[960px] text-left text-sm">
+                <thead>
+                    <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
+                        <th scope="col" class="px-6 py-3">Nama Santri</th>
+                        <th scope="col" class="px-6 py-3">NISN</th>
+                        <th scope="col" class="px-6 py-3">Jenjang</th>
+                        <th scope="col" class="px-6 py-3">Jenis Kelamin</th>
+                        <th scope="col" class="px-6 py-3">Tanggal Lahir</th>
+                        <th scope="col" class="px-6 py-3">Berkas</th>
+                        <th scope="col" class="px-6 py-3">Status</th>
+                        <th scope="col" class="px-6 py-3">Terdaftar</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-pine-100">
+                    @forelse ($santris as $santri)
+                        @php($berkasTerunggah = collect(['pas_foto', 'kartu_keluarga', 'akta_kelahiran'])->filter(fn (string $kolom): bool => filled($santri->{$kolom}))->count())
+                        <tr class="transition hover:bg-pine-50/40">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3">
+                                    <span class="grid h-9 w-9 place-items-center rounded-full bg-pine-100 text-xs font-bold text-pine-800" aria-hidden="true">
+                                        {{ mb_substr($santri->nama_lengkap, 0, 1) }}
+                                    </span>
+                                    <span class="font-semibold text-pine-950">{{ $santri->nama_lengkap }}</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 font-mono text-xs text-pine-900/70">{{ $santri->nisn }}</td>
+                            <td class="whitespace-nowrap px-6 py-4 text-pine-900/70">{{ $santri->jenjang_tujuan ?? '—' }}</td>
+                            <td class="px-6 py-4 text-pine-900/70">{{ $santri->jenis_kelamin->label() }}</td>
+                            <td class="px-6 py-4 text-pine-900/70">{{ $santri->tanggal_lahir->locale('id')->translatedFormat('d M Y') }}</td>
+                            <td class="px-6 py-4">
+                                @if ($berkasTerunggah === 3)
+                                    <span class="badge bg-pine-100 text-pine-800">
+                                        <x-icon name="check" class="h-3.5 w-3.5" />
+                                        Lengkap
+                                    </span>
+                                @else
+                                    <span class="badge bg-sand-100 text-sand-600">{{ $berkasTerunggah }}/3 berkas</span>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4">
+                                <span @class([
+                                    'badge',
+                                    'bg-sand-100 text-sand-600' => $santri->status_pendaftaran->value === 'pending',
+                                    'bg-pine-100 text-pine-800' => $santri->status_pendaftaran->value === 'diterima',
+                                    'bg-red-100 text-red-700' => $santri->status_pendaftaran->value === 'ditolak',
+                                ])>
+                                    {{ $santri->status_pendaftaran->label() }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-pine-900/50">{{ $santri->created_at->locale('id')->translatedFormat('d M Y') }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="px-6 py-12 text-center">
+                                <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-pine-50 text-pine-700">
+                                    <x-icon name="graduation-cap" class="h-6 w-6" />
+                                </span>
+                                <p class="mt-3 text-sm font-semibold text-pine-950">Belum ada pendaftaran</p>
+                                <p class="mt-1 text-xs text-pine-900/50">Klik tombol Daftarkan Santri Baru untuk mengirim pendaftaran.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="mt-6 rounded-2xl border border-pine-100 bg-white p-6" aria-labelledby="pengumuman-heading">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <h2 id="pengumuman-heading" class="text-lg font-semibold tracking-tight text-pine-950">Pengumuman pesantren</h2>
+                <p class="mt-1 text-sm text-pine-900/55">Informasi terbaru untuk wali santri.</p>
+            </div>
+            <span class="grid h-10 w-10 place-items-center rounded-xl bg-pine-50 text-pine-700">
+                <x-icon name="megaphone" class="h-5 w-5" />
+            </span>
+        </div>
+
+        <div class="mt-5 grid gap-4 md:grid-cols-2">
+            @foreach ($announcements as $announcement)
+                <article class="rounded-xl border border-pine-100 bg-pine-50/50 p-5">
+                    <div class="flex items-center justify-between gap-3">
+                        <h3 class="text-sm font-semibold text-pine-950">{{ $announcement['title'] }}</h3>
+                        <span class="shrink-0 text-[11px] font-medium text-pine-900/45">{{ $announcement['date'] }}</span>
+                    </div>
+                    <p class="mt-2 text-xs leading-relaxed text-pine-900/60">{{ $announcement['body'] }}</p>
+                </article>
+            @endforeach
+        </div>
+
+        <a href="{{ route('landing') }}#kontak" class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-pine-700 transition hover:text-pine-900">
+            Hubungi pengurus pesantren
+            <x-icon name="arrow-right" class="h-4 w-4" />
+        </a>
+    </section>
+</x-layouts.dashboard>

@@ -1,0 +1,168 @@
+<?php
+
+namespace Tests\Feature\Keuangan;
+
+use App\Enums\StatusTransaksi;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Models\Wallet;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TopUpTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_wali_can_request_a_top_up(): void
+    {
+        $wali = User::factory()->waliSantri()->create();
+
+        $this->actingAs($wali)
+            ->post('/parent/wallet/topup', ['nominal' => 250000])
+            ->assertRedirect(route('parent.dashboard'))
+            ->assertSessionHas('success');
+
+        $wallet = Wallet::where('user_id', $wali->id)->first();
+
+        $this->assertNotNull($wallet);
+        $this->assertSame(0, $wallet->saldo);
+        $this->assertDatabaseHas('transactions', [
+            'wallet_id' => $wallet->id,
+            'jenis' => 'topup',
+            'nominal' => 250000,
+            'status' => StatusTransaksi::Pending->value,
+        ]);
+    }
+
+    public function test_top_up_nominal_below_minimum_is_rejected(): void
+    {
+        $wali = User::factory()->waliSantri()->create();
+
+        $this->actingAs($wali)
+            ->post('/parent/wallet/topup', ['nominal' => 5000])
+            ->assertSessionHasErrors('nominal');
+
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_admin_approval_adds_the_balance(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $wallet = Wallet::factory()->create(['saldo' => 100000]);
+        $topUp = Transaction::factory()->create([
+            'wallet_id' => $wallet->id,
+            'nominal' => 250000,
+            'status' => StatusTransaksi::Pending,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.topup.approve', $topUp))
+            ->assertRedirect(route('admin.keuangan.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSame(350000, $wallet->fresh()->saldo);
+        $this->assertSame(StatusTransaksi::Success, $topUp->fresh()->status);
+    }
+
+    public function test_top_up_cannot_be_approved_twice(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $wallet = Wallet::factory()->create(['saldo' => 0]);
+        $topUp = Transaction::factory()->create([
+            'wallet_id' => $wallet->id,
+            'nominal' => 250000,
+            'status' => StatusTransaksi::Pending,
+        ]);
+
+        $this->actingAs($admin)->patch(route('admin.topup.approve', $topUp));
+        $this->actingAs($admin)
+            ->patch(route('admin.topup.approve', $topUp))
+            ->assertSessionHasErrors('topup');
+
+        $this->assertSame(250000, $wallet->fresh()->saldo);
+    }
+
+    public function test_admin_can_reject_a_top_up_without_changing_the_balance(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $wallet = Wallet::factory()->create(['saldo' => 50000]);
+        $topUp = Transaction::factory()->create([
+            'wallet_id' => $wallet->id,
+            'nominal' => 250000,
+            'status' => StatusTransaksi::Pending,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.topup.reject', $topUp))
+            ->assertRedirect(route('admin.keuangan.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSame(50000, $wallet->fresh()->saldo);
+        $this->assertSame(StatusTransaksi::Failed, $topUp->fresh()->status);
+    }
+
+    public function test_admin_cannot_approve_a_spp_payment_transaction(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $payment = Transaction::factory()->bayarSpp()->create();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.topup.approve', $payment))
+            ->assertSessionHasErrors('topup');
+
+        $this->assertSame(StatusTransaksi::Success, $payment->fresh()->status);
+    }
+
+    public function test_wali_cannot_approve_a_top_up(): void
+    {
+        $wali = User::factory()->waliSantri()->create();
+        $topUp = Transaction::factory()->create([
+            'status' => StatusTransaksi::Pending,
+        ]);
+
+        $this->actingAs($wali)
+            ->patch(route('admin.topup.approve', $topUp))
+            ->assertForbidden();
+
+        $this->assertSame(StatusTransaksi::Pending, $topUp->fresh()->status);
+    }
+
+    public function test_wali_can_see_finance_summary_on_dashboard(): void
+    {
+        $wali = User::factory()->waliSantri()->create();
+        Wallet::factory()->create(['user_id' => $wali->id, 'saldo' => 125000]);
+
+        $this->actingAs($wali)
+            ->get('/parent/dashboard')
+            ->assertOk()
+            ->assertSee('E-Wallet Santri')
+            ->assertSee('Rp 125.000');
+    }
+
+    public function test_admin_can_view_the_finance_page(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $wallet = Wallet::factory()->create();
+        Transaction::factory()->create([
+            'wallet_id' => $wallet->id,
+            'nominal' => 175000,
+            'status' => StatusTransaksi::Pending,
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/keuangan')
+            ->assertOk()
+            ->assertSee('Request Top-Up Saldo')
+            ->assertSee('Setujui');
+
+        $this->actingAs(User::factory()->waliSantri()->create())
+            ->get('/admin/keuangan')
+            ->assertForbidden();
+    }
+
+    public function test_guest_cannot_request_a_top_up(): void
+    {
+        $this->post('/parent/wallet/topup', ['nominal' => 250000])
+            ->assertRedirect(route('login'));
+    }
+}

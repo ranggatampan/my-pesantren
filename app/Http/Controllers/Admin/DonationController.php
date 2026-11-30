@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\StatusDonasi;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CampaignRequest;
+use App\Models\Campaign;
+use App\Models\Donation;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class DonationController extends Controller
+{
+    public function __invoke(Request $request): View
+    {
+        $campaigns = Campaign::query()
+            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Success->value)])
+            ->orderByDesc('is_active')
+            ->orderBy('batas_waktu')
+            ->orderBy('judul')
+            ->get();
+
+        $editing = $request->filled('edit')
+            ? Campaign::query()->find($request->integer('edit'))
+            : null;
+
+        $donations = Donation::query()
+            ->with(['user', 'campaign'])
+            ->latest()
+            ->limit(50)
+            ->get();
+
+        return view('admin.donasi', [
+            'user' => $request->user(),
+            'campaigns' => $campaigns,
+            'editing' => $editing,
+            'donations' => $donations,
+            'ikonOptions' => CampaignRequest::IKON,
+            'summary' => [
+                'campaignAktif' => $campaigns->filter(fn (Campaign $campaign) => $campaign->isOpen())->count(),
+                'totalTerkumpul' => (int) Campaign::query()->sum('terkumpul'),
+                'donasiBerhasil' => Donation::query()->where('status', StatusDonasi::Success->value)->count(),
+            ],
+        ]);
+    }
+}

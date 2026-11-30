@@ -1,0 +1,70 @@
+<?php
+
+use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DonationController as AdminDonationController;
+use App\Http\Controllers\Admin\KeuanganController as AdminKeuanganController;
+use App\Http\Controllers\Admin\KoperasiController as AdminKoperasiController;
+use App\Http\Controllers\Admin\PesananController as AdminPesananController;
+use App\Http\Controllers\Admin\ProdukController as AdminProdukController;
+use App\Http\Controllers\Admin\SantriController as AdminSantriController;
+use App\Http\Controllers\Admin\TagihanController as AdminTagihanController;
+use App\Http\Controllers\Admin\TopUpController as AdminTopUpController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Psb\PortalController as PsbPortalController;
+use App\Http\Controllers\WaliSantri\DashboardController as WaliSantriDashboardController;
+use App\Http\Controllers\WaliSantri\DonationController as WaliSantriDonationController;
+use App\Http\Controllers\WaliSantri\KoperasiController as WaliSantriKoperasiController;
+use App\Http\Controllers\WaliSantri\SantriController as WaliSantriSantriController;
+use App\Http\Controllers\WaliSantri\TagihanController as WaliSantriTagihanController;
+use App\Http\Controllers\WaliSantri\WalletController as WaliSantriWalletController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', LandingController::class)->name('landing');
+
+Route::get('/psb', [PsbPortalController::class, 'create'])->name('psb.index');
+Route::post('/psb', [PsbPortalController::class, 'store'])->middleware('throttle:5,1')->name('psb.store');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
+    Route::get('/register', [RegisterController::class, 'create'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
+});
+
+Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+    Route::patch('/santri/{santri}/status', [AdminSantriController::class, 'updateStatus'])->name('santri.status');
+
+    Route::get('/keuangan', AdminKeuanganController::class)->name('keuangan.index');
+    Route::patch('/topup/{transaction}/approve', [AdminTopUpController::class, 'approve'])->name('topup.approve');
+    Route::patch('/topup/{transaction}/reject', [AdminTopUpController::class, 'reject'])->name('topup.reject');
+    Route::post('/tagihan', [AdminTagihanController::class, 'store'])->name('tagihan.store');
+
+    Route::get('/koperasi', AdminKoperasiController::class)->name('koperasi.index');
+    Route::post('/koperasi', [AdminProdukController::class, 'store'])->name('koperasi.store');
+    Route::patch('/koperasi/pesanan/{order}/status', [AdminPesananController::class, 'updateStatus'])->name('koperasi.pesanan.status');
+    Route::patch('/koperasi/{product}', [AdminProdukController::class, 'update'])->name('koperasi.update');
+    Route::delete('/koperasi/{product}', [AdminProdukController::class, 'destroy'])->name('koperasi.destroy');
+
+    Route::get('/donasi', AdminDonationController::class)->name('donasi.index');
+    Route::post('/donasi', [AdminCampaignController::class, 'store'])->name('donasi.store');
+    Route::patch('/donasi/{campaign}', [AdminCampaignController::class, 'update'])->name('donasi.update');
+    Route::patch('/donasi/{campaign}/tutup', [AdminCampaignController::class, 'close'])->name('donasi.close');
+});
+
+Route::middleware(['auth', 'role:wali_santri'])->prefix('parent')->name('parent.')->group(function () {
+    Route::get('/dashboard', WaliSantriDashboardController::class)->name('dashboard');
+    Route::post('/santri', [WaliSantriSantriController::class, 'store'])->name('santri.store');
+
+    Route::post('/wallet/topup', [WaliSantriWalletController::class, 'store'])->name('wallet.topup');
+    Route::patch('/tagihan/{tagihan}/bayar', [WaliSantriTagihanController::class, 'pay'])->name('tagihan.bayar');
+
+    Route::post('/koperasi/{product}/beli', [WaliSantriKoperasiController::class, 'store'])->name('koperasi.beli');
+
+    Route::post('/donasi/{campaign}/donasi', [WaliSantriDonationController::class, 'store'])->name('donasi.store');
+});

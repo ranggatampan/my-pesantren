@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Requests\Admin;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class ProdukRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->isAdmin() ?? false;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'nama_produk' => ['required', 'string', 'max:120'],
+            'deskripsi' => ['nullable', 'string', 'max:1000'],
+            'harga' => ['required', 'integer', 'min:500', 'max:10000000'],
+            'stok' => ['required', 'integer', 'min:0', 'max:100000'],
+            'is_active' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'nama_produk.required' => 'Nama produk wajib diisi.',
+            'nama_produk.max' => 'Nama produk maksimal 120 karakter.',
+            'harga.required' => 'Harga produk wajib diisi.',
+            'harga.min' => 'Harga minimal Rp 500.',
+            'harga.max' => 'Harga maksimal Rp 10.000.000.',
+            'stok.required' => 'Stok produk wajib diisi.',
+            'stok.min' => 'Stok tidak boleh negatif.',
+        ];
+    }
+}
