@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\PendaftaranStatus;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -57,6 +58,14 @@ class User extends Authenticatable
     public function santris(): HasMany
     {
         return $this->hasMany(Santri::class);
+    }
+
+    public function hasPendingSantriVerification(): bool
+    {
+        return $this->santris()->exists()
+            && $this->santris()
+                ->where('status_pendaftaran', PendaftaranStatus::Diterima->value)
+                ->doesntExist();
     }
 
     public function wallet(): HasOne

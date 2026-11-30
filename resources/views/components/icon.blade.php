@@ -185,6 +185,10 @@
             <path d="M14 3v5h5" />
             <path d="M9 13h6M9 17h4" />
             @break
+        @case('eye')
+            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+            <circle cx="12" cy="12" r="3" />
+            @break
         @case('instagram')
             <rect x="3" y="3" width="18" height="18" rx="5" />
             <circle cx="12" cy="12" r="4" />

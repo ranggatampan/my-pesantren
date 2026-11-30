@@ -68,7 +68,7 @@ class PortalRegistrationTest extends TestCase
             ->assertSee('Unggah berkas persyaratan')
             ->assertSee('Konfirmasi Kata Sandi')
             ->assertSee('Nomor WhatsApp Aktif')
-            ->assertSee('Alamat Lengkap')
+            ->assertSee('Alamat Domisili Singkat')
             ->assertSee('Tempat Lahir')
             ->assertSee('Asal Sekolah')
             ->assertSee('Jenjang / Program Tujuan')
@@ -202,6 +202,26 @@ class PortalRegistrationTest extends TestCase
             'kartu_keluarga' => UploadedFile::fake()->create('kartu-keluarga.txt', 10, 'text/plain'),
             'akta_kelahiran' => UploadedFile::fake()->create('akta-kelahiran.pdf', 100, 'application/pdf'),
         ]))->assertSessionHasErrors(['pas_foto', 'kartu_keluarga']);
+
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('santris', 0);
+        $this->assertCount(0, Storage::disk('public')->allFiles());
+    }
+
+    public function test_alamat_domisili_must_be_at_least_five_characters(): void
+    {
+        $this->post('/psb', $this->validPayload(['alamat' => 'Desa']))
+            ->assertSessionHasErrors(['alamat']);
+
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('santris', 0);
+        $this->assertCount(0, Storage::disk('public')->allFiles());
+    }
+
+    public function test_alamat_domisili_cannot_exceed_three_hundred_characters(): void
+    {
+        $this->post('/psb', $this->validPayload(['alamat' => str_repeat('A', 301)]))
+            ->assertSessionHasErrors(['alamat']);
 
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseCount('santris', 0);

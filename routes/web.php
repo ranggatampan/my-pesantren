@@ -20,6 +20,7 @@ use App\Http\Controllers\WaliSantri\KoperasiController as WaliSantriKoperasiCont
 use App\Http\Controllers\WaliSantri\SantriController as WaliSantriSantriController;
 use App\Http\Controllers\WaliSantri\TagihanController as WaliSantriTagihanController;
 use App\Http\Controllers\WaliSantri\WalletController as WaliSantriWalletController;
+use App\Http\Middleware\EnsureWaliServicesUnlocked;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('landing');
@@ -61,10 +62,10 @@ Route::middleware(['auth', 'role:wali_santri'])->prefix('parent')->name('parent.
     Route::get('/dashboard', WaliSantriDashboardController::class)->name('dashboard');
     Route::post('/santri', [WaliSantriSantriController::class, 'store'])->name('santri.store');
 
-    Route::post('/wallet/topup', [WaliSantriWalletController::class, 'store'])->name('wallet.topup');
-    Route::patch('/tagihan/{tagihan}/bayar', [WaliSantriTagihanController::class, 'pay'])->name('tagihan.bayar');
+    Route::post('/wallet/topup', [WaliSantriWalletController::class, 'store'])->middleware(EnsureWaliServicesUnlocked::class)->name('wallet.topup');
+    Route::patch('/tagihan/{tagihan}/bayar', [WaliSantriTagihanController::class, 'pay'])->middleware(EnsureWaliServicesUnlocked::class)->name('tagihan.bayar');
 
-    Route::post('/koperasi/{product}/beli', [WaliSantriKoperasiController::class, 'store'])->name('koperasi.beli');
+    Route::post('/koperasi/{product}/beli', [WaliSantriKoperasiController::class, 'store'])->middleware(EnsureWaliServicesUnlocked::class)->name('koperasi.beli');
 
-    Route::post('/donasi/{campaign}/donasi', [WaliSantriDonationController::class, 'store'])->name('donasi.store');
+    Route::post('/donasi/{campaign}/donasi', [WaliSantriDonationController::class, 'store'])->middleware(EnsureWaliServicesUnlocked::class)->name('donasi.store');
 });

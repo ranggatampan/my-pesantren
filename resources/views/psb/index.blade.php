@@ -121,11 +121,14 @@
                                 <div class="sm:col-span-2">
                                     <x-form-textarea
                                         name="alamat"
-                                        label="Alamat Lengkap"
-                                        placeholder="Jalan, RT/RW, kelurahan, kecamatan, kabupaten/kota"
+                                        label="Alamat Domisili Singkat"
+                                        placeholder="Contoh: Desa Sukamaju RT 02/03, Kec. Ungaran, Kab. Semarang"
+                                        rows="2"
+                                        maxlength="300"
                                         :value="old('alamat')"
                                         required
                                     />
+                                    <p class="mt-2 text-xs leading-relaxed text-pine-900/50">Cukup alamat domisili saat ini. Detail alamat dapat dilengkapi saat verifikasi.</p>
                                 </div>
                             </div>
                         </fieldset>

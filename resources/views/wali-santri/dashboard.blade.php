@@ -2,6 +2,64 @@
     title="Dashboard Wali Santri"
     subtitle="Daftarkan anak Anda dan pantau status pendaftaran santri baru langsung dari halaman ini."
 >
+    @if ($servicesLocked)
+        <section class="mt-8 rounded-2xl border border-pine-100 bg-white p-6 sm:p-8" aria-labelledby="verifikasi-heading">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="flex items-start gap-4">
+                    <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sand-100 text-sand-600">
+                        <x-icon name="clock" class="h-6 w-6" />
+                    </span>
+                    <div>
+                        <span class="eyebrow">Verifikasi pendaftaran</span>
+                        <h2 id="verifikasi-heading" class="mt-2 text-xl font-semibold tracking-tight text-pine-950">Status Verifikasi Pendaftaran</h2>
+                        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-pine-900/60">
+                            Pendaftaran santri Anda sedang ditinjau admin. Layanan E-Wallet, pembayaran SPP, Koperasi, dan Donasi akan aktif otomatis setelah pendaftaran disetujui.
+                        </p>
+                    </div>
+                </div>
+                <span class="badge bg-sand-100 text-sand-600">
+                    <x-icon name="clock" class="h-3.5 w-3.5" />
+                    Menunggu verifikasi
+                </span>
+            </div>
+
+            <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                @foreach ([
+                    ['icon' => 'wallet', 'label' => 'E-Wallet Santri'],
+                    ['icon' => 'receipt', 'label' => 'Pembayaran SPP'],
+                    ['icon' => 'shopping-bag', 'label' => 'Koperasi Pondok'],
+                    ['icon' => 'heart', 'label' => 'Portal Donasi'],
+                ] as $service)
+                    <div class="flex items-center gap-3 rounded-xl border border-pine-100 bg-pine-50/40 px-4 py-3">
+                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-pine-700">
+                            <x-icon :name="$service['icon']" class="h-4 w-4" />
+                        </span>
+                        <div>
+                            <p class="text-sm font-semibold text-pine-950">{{ $service['label'] }}</p>
+                            <p class="text-[11px] text-pine-900/50">Aktif setelah verifikasi</p>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-pine-100 pt-5">
+                <p class="flex items-start gap-2 text-xs leading-relaxed text-pine-900/55">
+                    <x-icon name="shield-check" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    @if ($pendingSantris > 0)
+                        {{ $pendingSantris }} pendaftaran sedang ditinjau admin. Pantau statusnya pada riwayat di bawah.
+                    @else
+                        Pantau status pendaftaran pada riwayat di bawah halaman ini.
+                    @endif
+                </p>
+                <a href="{{ route('psb.index') }}" class="btn btn-primary px-4 py-2.5 text-xs">
+                    <x-icon name="plus" class="h-3.5 w-3.5" />
+                    Daftarkan Santri Baru
+                </a>
+            </div>
+        </section>
+    @endif
+
+    @unless ($servicesLocked)
     <section id="keuangan" class="mt-8 grid gap-6 lg:grid-cols-[1.15fr_1fr]" aria-labelledby="wallet-heading">
         <div class="rounded-2xl border border-pine-100 bg-white p-6">
             <span class="eyebrow">
@@ -491,6 +549,7 @@
             </p>
         </div>
     </section>
+    @endunless
 
     <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="riwayat-psb-heading">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">

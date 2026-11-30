@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\WaliSantri;
 
+use App\Enums\PendaftaranStatus;
 use App\Enums\StatusDonasi;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
@@ -60,6 +61,10 @@ class DashboardController extends Controller
             'user' => $user,
             'wallet' => $wallet,
             'santris' => $user->santris()->latest()->get(),
+            'servicesLocked' => $user->hasPendingSantriVerification(),
+            'pendingSantris' => $user->santris()
+                ->where('status_pendaftaran', PendaftaranStatus::Pending->value)
+                ->count(),
             'tagihans' => $tagihans,
             'topUps' => $topUps,
             'products' => $products,
