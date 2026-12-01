@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['campaign_id', 'user_id', 'nominal', 'status'])]
+#[Fillable(['campaign_id', 'user_id', 'nama_donatur', 'no_hp_donatur', 'nominal', 'metode_pembayaran', 'bukti_transfer', 'pesan', 'status'])]
 class Donation extends Model
 {
     /** @use HasFactory<DonationFactory> */

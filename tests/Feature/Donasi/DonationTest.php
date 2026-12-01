@@ -36,7 +36,7 @@ class DonationTest extends TestCase
         $this->assertSame($wali->id, $donation->user_id);
         $this->assertSame($campaign->id, $donation->campaign_id);
         $this->assertSame(75000, $donation->nominal);
-        $this->assertSame(StatusDonasi::Success, $donation->status);
+        $this->assertSame(StatusDonasi::Terverifikasi, $donation->status);
 
         $this->assertDatabaseHas('transactions', [
             'wallet_id' => $wallet->id,

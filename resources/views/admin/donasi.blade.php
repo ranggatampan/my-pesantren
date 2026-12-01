@@ -1,8 +1,10 @@
+@use('Illuminate\Support\Facades\Storage')
+
 <x-layouts.dashboard
     title="Manajemen Donasi"
     subtitle="Kelola campaign donasi dan wakaf pesantren serta pantau riwayat donatur yang terhubung ke saldo E-Wallet."
 >
-    <section class="mt-8 grid gap-4 sm:grid-cols-3" aria-label="Ringkasan donasi">
+    <section class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan donasi">
         <article class="rounded-2xl border border-pine-100 bg-white p-5 shadow-[0_18px_40px_-36px_rgba(6,37,26,0.6)]">
             <div class="flex items-start justify-between gap-3">
                 <span class="grid h-11 w-11 place-items-center rounded-xl bg-pine-50 text-pine-700">
@@ -43,6 +45,119 @@
             <p class="mt-4 text-2xl font-semibold tracking-tight text-pine-950">{{ $summary['donasiBerhasil'] }}</p>
             <p class="mt-1 text-sm text-pine-900/55">Transaksi donasi berhasil</p>
         </article>
+
+        <article class="rounded-2xl border border-pine-100 bg-white p-5 shadow-[0_18px_40px_-36px_rgba(6,37,26,0.6)]">
+            <div class="flex items-start justify-between gap-3">
+                <span class="grid h-11 w-11 place-items-center rounded-xl bg-sand-100 text-sand-600">
+                    <x-icon name="clock" class="h-5 w-5" />
+                </span>
+                <span class="rounded-full bg-sand-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-sand-600">
+                    Pending
+                </span>
+            </div>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-pine-950">{{ $summary['menungguVerifikasi'] }}</p>
+            <p class="mt-1 text-sm text-pine-900/55">Menunggu verifikasi admin</p>
+        </article>
+    </section>
+
+    <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="pending-donasi-heading">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
+            <div>
+                <h2 id="pending-donasi-heading" class="text-lg font-semibold tracking-tight text-pine-950">Menunggu verifikasi</h2>
+                <p class="mt-1 text-sm text-pine-900/55">
+                    Donasi publik belum menambah dana terkumpul. Setujui setelah bukti transfer sesuai.
+                </p>
+            </div>
+            <span class="badge bg-sand-100 text-sand-600">
+                <x-icon name="clock" class="h-3.5 w-3.5" />
+                {{ $pendingDonations->count() }} pending
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[960px] text-left text-sm">
+                <thead>
+                    <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
+                        <th scope="col" class="px-6 py-3">Donatur</th>
+                        <th scope="col" class="px-6 py-3">Campaign</th>
+                        <th scope="col" class="px-6 py-3">Nominal</th>
+                        <th scope="col" class="px-6 py-3">Metode</th>
+                        <th scope="col" class="px-6 py-3">Bukti</th>
+                        <th scope="col" class="px-6 py-3">Tanggal</th>
+                        <th scope="col" class="px-6 py-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-pine-100">
+                    @forelse ($pendingDonations as $donation)
+                        <tr class="transition hover:bg-pine-50/40">
+                            <td class="px-6 py-4">
+                                <p class="font-semibold text-pine-950">{{ $donation->nama_donatur ?? $donation->user?->name ?? 'Tamu' }}</p>
+                                <p class="mt-0.5 text-xs text-pine-900/50">{{ $donation->no_hp_donatur ?? $donation->user?->email ?? 'Tanpa kontak' }}</p>
+                                @if ($donation->pesan)
+                                    <p class="mt-1 max-w-xs text-xs italic text-pine-900/60">"{{ $donation->pesan }}"</p>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 text-pine-900/70">{{ $donation->campaign?->judul ?? 'Campaign dihapus' }}</td>
+                            <td class="px-6 py-4 font-semibold text-pine-950">
+                                <x-rupiah :value="$donation->nominal" />
+                            </td>
+                            <td class="px-6 py-4 text-pine-900/70">{{ $donation->metode_pembayaran ?? '—' }}</td>
+                            <td class="px-6 py-4">
+                                @if ($donation->bukti_transfer)
+                                    <a
+                                        href="{{ Storage::disk('public')->url($donation->bukti_transfer) }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
+                                    >
+                                        <x-icon name="eye" class="h-3.5 w-3.5" />
+                                        Lihat Bukti
+                                    </a>
+                                @else
+                                    <span class="text-xs text-pine-900/45">Tidak ada</span>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 text-pine-900/70">
+                                {{ $donation->created_at->locale('id')->translatedFormat('d M Y, H:i') }} WIB
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                                    <form method="POST" action="{{ route('admin.donasi.verifikasi', $donation) }}" onsubmit="return confirm('Setujui donasi ini? Dana akan ditambahkan ke campaign.')">
+                                        @csrf
+                                        @method('PATCH')
+
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
+                                            <x-icon name="check" class="h-3.5 w-3.5" />
+                                            Setujui
+                                        </button>
+                                    </form>
+
+                                    <form method="POST" action="{{ route('admin.donasi.tolak', $donation) }}" onsubmit="return confirm('Tolak donasi ini? Dana tidak akan ditambahkan ke campaign.')">
+                                        @csrf
+                                        @method('PATCH')
+
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700">
+                                            <x-icon name="close" class="h-3.5 w-3.5" />
+                                            Tolak
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-6 py-12 text-center">
+                                <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-pine-50 text-pine-700">
+                                    <x-icon name="clock" class="h-6 w-6" />
+                                </span>
+                                <p class="mt-3 text-sm font-semibold text-pine-950">Tidak ada donasi pending</p>
+                                <p class="mt-1 text-xs text-pine-900/50">Donasi publik dari landing page akan muncul di sini untuk diverifikasi.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </section>
 
     <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="campaign-form-heading">
@@ -290,13 +405,15 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[840px] text-left text-sm">
+            <table class="w-full min-w-[1040px] text-left text-sm">
                 <thead>
                     <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
                         <th scope="col" class="px-6 py-3">Donatur</th>
                         <th scope="col" class="px-6 py-3">Campaign</th>
                         <th scope="col" class="px-6 py-3">Tanggal</th>
                         <th scope="col" class="px-6 py-3">Nominal</th>
+                        <th scope="col" class="px-6 py-3">Metode</th>
+                        <th scope="col" class="px-6 py-3">Bukti</th>
                         <th scope="col" class="px-6 py-3">Status</th>
                     </tr>
                 </thead>
@@ -304,8 +421,8 @@
                     @forelse ($donations as $donation)
                         <tr class="transition hover:bg-pine-50/40">
                             <td class="px-6 py-4">
-                                <p class="font-semibold text-pine-950">{{ $donation->user?->name ?? 'Pengguna dihapus' }}</p>
-                                <p class="mt-0.5 text-xs text-pine-900/50">{{ $donation->user?->email }}</p>
+                                <p class="font-semibold text-pine-950">{{ $donation->nama_donatur ?? $donation->user?->name ?? 'Tamu' }}</p>
+                                <p class="mt-0.5 text-xs text-pine-900/50">{{ $donation->no_hp_donatur ?? $donation->user?->email ?? 'Tanpa kontak' }}</p>
                             </td>
                             <td class="px-6 py-4 text-pine-900/70">{{ $donation->campaign?->judul ?? 'Campaign dihapus' }}</td>
                             <td class="px-6 py-4 text-pine-900/70">
@@ -314,11 +431,28 @@
                             <td class="px-6 py-4 font-semibold text-pine-950">
                                 <x-rupiah :value="$donation->nominal" />
                             </td>
+                            <td class="px-6 py-4 text-pine-900/70">{{ $donation->metode_pembayaran ?? '—' }}</td>
+                            <td class="px-6 py-4">
+                                @if ($donation->bukti_transfer)
+                                    <a
+                                        href="{{ Storage::disk('public')->url($donation->bukti_transfer) }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
+                                    >
+                                        <x-icon name="eye" class="h-3.5 w-3.5" />
+                                        Lihat
+                                    </a>
+                                @else
+                                    <span class="text-xs text-pine-900/45">—</span>
+                                @endif
+                            </td>
                             <td class="px-6 py-4">
                                 <span @class([
                                     'badge',
                                     'bg-sand-100 text-sand-600' => $donation->status->value === 'pending',
-                                    'bg-pine-100 text-pine-800' => $donation->status->value === 'success',
+                                    'bg-pine-100 text-pine-800' => $donation->status->value === 'terverifikasi',
+                                    'bg-red-100 text-red-700' => $donation->status->value === 'ditolak',
                                 ])>
                                     {{ $donation->status->label() }}
                                 </span>
@@ -326,7 +460,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center">
+                            <td colspan="7" class="px-6 py-12 text-center">
                                 <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-pine-50 text-pine-700">
                                     <x-icon name="users" class="h-6 w-6" />
                                 </span>

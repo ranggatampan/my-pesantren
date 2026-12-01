@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DonationController as AdminDonationController;
+use App\Http\Controllers\Admin\DonationVerificationController as AdminDonationVerificationController;
 use App\Http\Controllers\Admin\KeuanganController as AdminKeuanganController;
 use App\Http\Controllers\Admin\KoperasiController as AdminKoperasiController;
 use App\Http\Controllers\Admin\PesananController as AdminPesananController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Admin\TopUpController as AdminTopUpController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\LandingDonationController;
 use App\Http\Controllers\Psb\PortalController as PsbPortalController;
 use App\Http\Controllers\WaliSantri\DashboardController as WaliSantriDashboardController;
 use App\Http\Controllers\WaliSantri\DonationController as WaliSantriDonationController;
@@ -27,6 +29,8 @@ Route::get('/', LandingController::class)->name('landing');
 
 Route::get('/psb', [PsbPortalController::class, 'create'])->name('psb.index');
 Route::post('/psb', [PsbPortalController::class, 'store'])->middleware('throttle:5,1')->name('psb.store');
+
+Route::post('/donasi', [LandingDonationController::class, 'store'])->middleware('throttle:6,1')->name('donasi.publik.store');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
@@ -56,6 +60,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/donasi', [AdminCampaignController::class, 'store'])->name('donasi.store');
     Route::patch('/donasi/{campaign}', [AdminCampaignController::class, 'update'])->name('donasi.update');
     Route::patch('/donasi/{campaign}/tutup', [AdminCampaignController::class, 'close'])->name('donasi.close');
+    Route::patch('/donasi/{donation}/verifikasi', [AdminDonationVerificationController::class, 'verify'])->name('donasi.verifikasi');
+    Route::patch('/donasi/{donation}/tolak', [AdminDonationVerificationController::class, 'reject'])->name('donasi.tolak');
 });
 
 Route::middleware(['auth', 'role:wali_santri'])->prefix('parent')->name('parent.')->group(function () {

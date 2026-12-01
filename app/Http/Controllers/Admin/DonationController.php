@@ -15,7 +15,7 @@ class DonationController extends Controller
     public function __invoke(Request $request): View
     {
         $campaigns = Campaign::query()
-            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Success->value)])
+            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value)])
             ->orderByDesc('is_active')
             ->orderBy('batas_waktu')
             ->orderBy('judul')
@@ -31,16 +31,24 @@ class DonationController extends Controller
             ->limit(50)
             ->get();
 
+        $pendingDonations = Donation::query()
+            ->with('campaign')
+            ->where('status', StatusDonasi::Pending->value)
+            ->oldest()
+            ->get();
+
         return view('admin.donasi', [
             'user' => $request->user(),
             'campaigns' => $campaigns,
             'editing' => $editing,
             'donations' => $donations,
+            'pendingDonations' => $pendingDonations,
             'ikonOptions' => CampaignRequest::IKON,
             'summary' => [
                 'campaignAktif' => $campaigns->filter(fn (Campaign $campaign) => $campaign->isOpen())->count(),
                 'totalTerkumpul' => (int) Campaign::query()->sum('terkumpul'),
-                'donasiBerhasil' => Donation::query()->where('status', StatusDonasi::Success->value)->count(),
+                'donasiBerhasil' => Donation::query()->where('status', StatusDonasi::Terverifikasi->value)->count(),
+                'menungguVerifikasi' => $pendingDonations->count(),
             ],
         ]);
     }

@@ -29,7 +29,18 @@ class DonationFactory extends Factory
     public function success(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => StatusDonasi::Success,
+            'status' => StatusDonasi::Terverifikasi,
+        ]);
+    }
+
+    public function guest(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'user_id' => null,
+            'nama_donatur' => 'Hamba Allah',
+            'no_hp_donatur' => '081234567890',
+            'metode_pembayaran' => 'Transfer Bank',
+            'status' => StatusDonasi::Pending,
         ]);
     }
 }

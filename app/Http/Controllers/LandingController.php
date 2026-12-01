@@ -13,11 +13,12 @@ class LandingController extends Controller
     {
         $campaigns = Campaign::query()
             ->aktif()
-            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Success->value)])
+            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value)])
             ->latest()
             ->limit(2)
             ->get()
             ->map(fn (Campaign $campaign): array => [
+                'id' => $campaign->id,
                 'title' => $campaign->judul,
                 'summary' => Str::limit($campaign->deskripsi, 140),
                 'tag' => $campaign->kategori,

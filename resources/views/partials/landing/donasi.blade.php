@@ -19,6 +19,27 @@
             </div>
         </div>
 
+        @if (session('success'))
+            <div class="mt-8 flex items-start gap-3 rounded-2xl border border-pine-200 bg-pine-50 px-5 py-4 text-sm text-pine-900" role="status">
+                <x-icon name="check" class="mt-0.5 h-4 w-4 shrink-0 text-pine-700" />
+                <p>{{ session('success') }}</p>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="mt-8 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700" role="alert">
+                <p class="flex items-center gap-2 font-semibold">
+                    <x-icon name="alert-circle" class="h-4 w-4 shrink-0" />
+                    Donasi belum terkirim. Periksa kembali data berikut:
+                </p>
+                <ul class="mt-2 list-disc space-y-1 pl-8">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div class="mt-12 grid gap-6 md:grid-cols-2">
             @foreach ($campaigns as $campaign)
                 <article class="reveal flex flex-col rounded-[2rem] border border-emerald-900/10 bg-white p-6 shadow-xl shadow-emerald-900/5 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-emerald-900/20 sm:p-8">
@@ -65,10 +86,16 @@
                             <x-icon name="users" class="h-4 w-4 text-pine-600" />
                             {{ number_format($campaign['donors'], 0, ',', '.') }} donatur
                         </p>
-                        <a href="#kontak" class="btn bg-amber-500 px-5 py-2.5 text-xs font-bold text-emerald-950 shadow-[0_18px_35px_-20px_rgba(180,83,9,0.85)] hover:-translate-y-0.5 hover:bg-amber-600">
+                        <button
+                            type="button"
+                            class="btn bg-amber-500 px-5 py-2.5 text-xs font-bold text-emerald-950 shadow-[0_18px_35px_-20px_rgba(180,83,9,0.85)] hover:-translate-y-0.5 hover:bg-amber-600"
+                            data-donate-open
+                            data-campaign-id="{{ $campaign['id'] }}"
+                            data-campaign-title="{{ $campaign['title'] }}"
+                        >
                             Donasi Sekarang
                             <x-icon name="arrow-up-right" class="h-4 w-4" />
-                        </a>
+                        </button>
                     </div>
                 </article>
             @endforeach

@@ -64,6 +64,8 @@
 
     @include('partials.landing.footer')
 
+    @include('partials.landing.donasi-modal')
+
     <div id="toast" class="toast" role="status" aria-live="polite" data-visible="false"></div>
 </body>
 </html>

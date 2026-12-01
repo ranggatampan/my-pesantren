@@ -5,13 +5,15 @@ namespace App\Enums;
 enum StatusDonasi: string
 {
     case Pending = 'pending';
-    case Success = 'success';
+    case Terverifikasi = 'terverifikasi';
+    case Ditolak = 'ditolak';
 
     public function label(): string
     {
         return match ($this) {
             self::Pending => 'Menunggu',
-            self::Success => 'Berhasil',
+            self::Terverifikasi => 'Terverifikasi',
+            self::Ditolak => 'Ditolak',
         };
     }
 }

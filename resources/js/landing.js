@@ -166,4 +166,151 @@ document.querySelectorAll('[data-cart-view]').forEach((button) => {
     });
 });
 
+const donateModal = document.querySelector('[data-donate-modal]');
+
+if (donateModal) {
+    const campaignInput = donateModal.querySelector('[data-donate-campaign-input]');
+    const campaignTitle = donateModal.querySelector('[data-donate-campaign-title]');
+    const namaInput = donateModal.querySelector('input[name="nama_donatur"]');
+    let lastTrigger = null;
+
+    const focusableSelector =
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    const focusables = () =>
+        Array.from(donateModal.querySelectorAll(focusableSelector)).filter(
+            (element) => element.offsetParent !== null,
+        );
+
+    const openModal = (campaignId, title) => {
+        if (campaignInput && campaignId) {
+            campaignInput.value = String(campaignId);
+        }
+
+        if (campaignTitle) {
+            campaignTitle.textContent = title || 'campaign pilihan Anda';
+        }
+
+        donateModal.classList.remove('hidden');
+        donateModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+
+        window.requestAnimationFrame(() => namaInput?.focus());
+    };
+
+    const closeModal = () => {
+        donateModal.classList.add('hidden');
+        donateModal.classList.remove('flex');
+        document.body.style.overflow = '';
+
+        lastTrigger?.focus();
+        lastTrigger = null;
+    };
+
+    document.querySelectorAll('[data-donate-open]').forEach((button) => {
+        button.addEventListener('click', () => {
+            lastTrigger = button;
+            openModal(button.dataset.campaignId, button.dataset.campaignTitle);
+        });
+    });
+
+    donateModal.querySelectorAll('[data-donate-close]').forEach((element) => {
+        element.addEventListener('click', closeModal);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (donateModal.classList.contains('hidden')) {
+            return;
+        }
+
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeModal();
+
+            return;
+        }
+
+        if (event.key !== 'Tab') {
+            return;
+        }
+
+        const items = focusables();
+
+        if (items.length === 0) {
+            return;
+        }
+
+        const first = items[0];
+        const last = items[items.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+
+    const initialCampaign = donateModal.dataset.openCampaign;
+
+    if (initialCampaign) {
+        const initialButton = document.querySelector(
+            `[data-donate-open][data-campaign-id="${initialCampaign}"]`,
+        );
+
+        openModal(initialCampaign, initialButton?.dataset.campaignTitle);
+
+        if (initialButton) {
+            initialButton.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+    }
+
+    const proofInput = donateModal.querySelector('input[name="bukti_transfer"]');
+    const proofLabel = donateModal.querySelector('[data-donate-file-name]');
+
+    if (proofInput && proofLabel) {
+        proofInput.addEventListener('change', () => {
+            const file = proofInput.files?.[0];
+
+            if (!file) {
+                proofLabel.classList.add('hidden');
+                proofLabel.textContent = '';
+
+                return;
+            }
+
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+            proofLabel.textContent = `${file.name} · ${sizeMb} MB`;
+            proofLabel.classList.remove('hidden');
+        });
+    }
+}
+
+document.querySelectorAll('[data-copy-text]').forEach((button) => {
+    const label = button.querySelector('[data-copy-label]');
+    const original = label?.textContent ?? 'Salin';
+    let resetTimer;
+
+    button.addEventListener('click', async () => {
+        const value = button.dataset.copyText ?? '';
+
+        try {
+            await navigator.clipboard.writeText(value);
+
+            if (label) {
+                label.textContent = 'Tersalin!';
+                window.clearTimeout(resetTimer);
+                resetTimer = window.setTimeout(() => {
+                    label.textContent = original;
+                }, 1800);
+            }
+
+            showToast(`${value} disalin ke clipboard.`);
+        } catch (error) {
+            showToast(`Salin manual: ${value}`);
+        }
+    });
+});
+
 window.landingReady = true;

@@ -47,7 +47,7 @@ class DashboardController extends Controller
 
         $campaigns = Campaign::query()
             ->aktif()
-            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Success->value)])
+            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value)])
             ->latest()
             ->get();
 
