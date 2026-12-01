@@ -10,6 +10,8 @@ use App\Models\TagihanSpp;
 use App\Models\User;
 use App\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ServiceAccessGateTest extends TestCase
@@ -89,11 +91,17 @@ class ServiceAccessGateTest extends TestCase
 
     public function test_verified_wali_can_still_request_a_top_up(): void
     {
+        Storage::fake('public');
+
         $wali = User::factory()->waliSantri()->create();
         Santri::factory()->diterima()->create(['user_id' => $wali->id]);
 
         $this->actingAs($wali)
-            ->post(route('parent.wallet.topup'), ['nominal' => 250000])
+            ->post(route('parent.wallet.topup'), [
+                'nominal' => 250000,
+                'metode_pembayaran' => 'Transfer Bank',
+                'bukti_transfer' => UploadedFile::fake()->image('bukti-transfer.jpg'),
+            ])
             ->assertRedirect(route('parent.dashboard'))
             ->assertSessionHas('success');
 

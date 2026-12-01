@@ -17,14 +17,16 @@ class WalletService
         return $wali->wallet()->firstOrCreate([]);
     }
 
-    public function requestTopUp(User $wali, int $nominal): Transaction
+    public function requestTopUp(User $wali, int $nominal, string $metodePembayaran, ?string $buktiTransfer = null): Transaction
     {
-        return $this->walletFor($wali)->transactions()->create([
+        return DB::transaction(fn () => $this->walletFor($wali)->transactions()->create([
             'jenis' => JenisTransaksi::Topup,
             'nominal' => $nominal,
             'status' => StatusTransaksi::Pending,
             'keterangan' => 'Pengajuan top up saldo dari wali santri',
-        ]);
+            'metode_pembayaran' => $metodePembayaran,
+            'bukti_transfer' => $buktiTransfer,
+        ]));
     }
 
     public function approveTopUp(Transaction $transaction): void

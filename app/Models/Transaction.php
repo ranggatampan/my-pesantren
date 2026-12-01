@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['wallet_id', 'tagihan_spp_id', 'order_id', 'donation_id', 'jenis', 'nominal', 'status', 'keterangan'])]
+#[Fillable(['wallet_id', 'tagihan_spp_id', 'order_id', 'donation_id', 'jenis', 'nominal', 'status', 'keterangan', 'metode_pembayaran', 'bukti_transfer'])]
 class Transaction extends Model
 {
     /** @use HasFactory<TransactionFactory> */

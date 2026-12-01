@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\WaliSantri\StoreTopUpRequest;
 use App\Services\WalletService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 
 class WalletController extends Controller
 {
@@ -13,10 +14,21 @@ class WalletController extends Controller
 
     public function store(StoreTopUpRequest $request): RedirectResponse
     {
-        $transaction = $this->walletService->requestTopUp(
-            $request->user(),
-            (int) $request->validated('nominal'),
-        );
+        $validated = $request->validated();
+        $buktiTransfer = $request->file('bukti_transfer')->store('topup/bukti', 'public');
+
+        try {
+            $transaction = $this->walletService->requestTopUp(
+                $request->user(),
+                (int) $validated['nominal'],
+                $validated['metode_pembayaran'],
+                $buktiTransfer,
+            );
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete($buktiTransfer);
+
+            throw $exception;
+        }
 
         return redirect()
             ->route('parent.dashboard')

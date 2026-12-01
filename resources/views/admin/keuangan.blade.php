@@ -1,3 +1,5 @@
+@use('Illuminate\Support\Facades\Storage')
+
 <x-layouts.dashboard
     title="Keuangan Pesantren"
     subtitle="Setujui pengajuan top up saldo wali santri dan terbitkan tagihan SPP untuk santri yang sudah diterima."
@@ -58,12 +60,14 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[820px] text-left text-sm">
+            <table class="w-full min-w-[980px] text-left text-sm">
                 <thead>
                     <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
                         <th scope="col" class="px-6 py-3">Wali Santri</th>
                         <th scope="col" class="px-6 py-3">Diajukan</th>
                         <th scope="col" class="px-6 py-3">Nominal</th>
+                        <th scope="col" class="px-6 py-3">Metode</th>
+                        <th scope="col" class="px-6 py-3">Bukti</th>
                         <th scope="col" class="px-6 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -86,6 +90,22 @@
                             </td>
                             <td class="px-6 py-4 font-semibold text-pine-950">
                                 <x-rupiah :value="$topUp->nominal" />
+                            </td>
+                            <td class="px-6 py-4 text-pine-900/70">{{ $topUp->metode_pembayaran ?? '—' }}</td>
+                            <td class="px-6 py-4">
+                                @if ($topUp->bukti_transfer)
+                                    <a
+                                        href="{{ Storage::disk('public')->url($topUp->bukti_transfer) }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
+                                    >
+                                        <x-icon name="eye" class="h-3.5 w-3.5" />
+                                        Lihat Bukti
+                                    </a>
+                                @else
+                                    <span class="text-xs text-pine-900/40">—</span>
+                                @endif
                             </td>
                             <td class="px-6 py-4">
                                 <div class="flex flex-wrap items-center justify-end gap-1.5">
@@ -113,7 +133,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-6 py-12 text-center">
+                            <td colspan="6" class="px-6 py-12 text-center">
                                 <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-pine-50 text-pine-700">
                                     <x-icon name="clock" class="h-6 w-6" />
                                 </span>
@@ -137,12 +157,14 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[720px] text-left text-sm">
+            <table class="w-full min-w-[960px] text-left text-sm">
                 <thead>
                     <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
                         <th scope="col" class="px-6 py-3">Wali Santri</th>
                         <th scope="col" class="px-6 py-3">Tanggal</th>
                         <th scope="col" class="px-6 py-3">Nominal</th>
+                        <th scope="col" class="px-6 py-3">Metode</th>
+                        <th scope="col" class="px-6 py-3">Bukti</th>
                         <th scope="col" class="px-6 py-3">Status</th>
                     </tr>
                 </thead>
@@ -159,6 +181,22 @@
                             <td class="px-6 py-4 font-semibold text-pine-950">
                                 <x-rupiah :value="$topUp->nominal" />
                             </td>
+                            <td class="px-6 py-4 text-pine-900/70">{{ $topUp->metode_pembayaran ?? '—' }}</td>
+                            <td class="px-6 py-4">
+                                @if ($topUp->bukti_transfer)
+                                    <a
+                                        href="{{ Storage::disk('public')->url($topUp->bukti_transfer) }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
+                                    >
+                                        <x-icon name="eye" class="h-3.5 w-3.5" />
+                                        Lihat Bukti
+                                    </a>
+                                @else
+                                    <span class="text-xs text-pine-900/40">—</span>
+                                @endif
+                            </td>
                             <td class="px-6 py-4">
                                 <span @class([
                                     'badge',
@@ -171,7 +209,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-6 py-10 text-center text-xs text-pine-900/50">
+                            <td colspan="6" class="px-6 py-10 text-center text-xs text-pine-900/50">
                                 Belum ada riwayat top up.
                             </td>
                         </tr>

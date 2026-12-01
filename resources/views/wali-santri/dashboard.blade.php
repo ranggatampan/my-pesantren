@@ -1,3 +1,5 @@
+@use('Illuminate\Support\Facades\Storage')
+
 <x-layouts.dashboard
     title="Dashboard Wali Santri"
     subtitle="Daftarkan anak Anda dan pantau status pendaftaran santri baru langsung dari halaman ini."
@@ -80,7 +82,32 @@
                 </span>
             </div>
 
-            <form method="POST" action="{{ route('parent.wallet.topup') }}" class="mt-6 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div class="mt-5 rounded-2xl border border-pine-100 bg-pine-50/60 p-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-pine-900/50">Rekening tujuan transfer</p>
+                        <p class="mt-1 text-sm font-semibold text-pine-950">{{ config('pesantren.payment.bank') }}</p>
+                        <p class="mt-0.5 font-mono text-lg font-semibold tracking-wide text-pine-900">{{ config('pesantren.payment.account_number') }}</p>
+                        <p class="mt-0.5 text-xs text-pine-900/55">a.n. {{ config('pesantren.payment.account_holder') }}</p>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="inline-flex items-center gap-1.5 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
+                        data-copy-account="{{ config('pesantren.payment.account_number') }}"
+                    >
+                        <x-icon name="copy" class="h-3.5 w-3.5" />
+                        <span data-copy-label aria-live="polite">Salin No. Rekening</span>
+                    </button>
+                </div>
+
+                <p class="mt-3 flex items-start gap-2 border-t border-pine-100 pt-3 text-xs leading-relaxed text-pine-900/55">
+                    <x-icon name="shield-check" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    {{ config('pesantren.payment.note') }}
+                </p>
+            </div>
+
+            <form method="POST" action="{{ route('parent.wallet.topup') }}" enctype="multipart/form-data" class="mt-5 grid gap-4 sm:grid-cols-2">
                 @csrf
 
                 <x-form-input
@@ -95,7 +122,33 @@
                     required
                 />
 
-                <button type="submit" class="btn btn-primary w-full sm:w-auto">
+                <x-form-select
+                    name="metode_pembayaran"
+                    label="Metode Pembayaran"
+                    :options="collect(config('pesantren.payment.methods'))->mapWithKeys(fn ($method) => [$method => $method])->all()"
+                    placeholder="Pilih metode pembayaran"
+                    required
+                />
+
+                <div class="sm:col-span-2">
+                    <x-form-file
+                        name="bukti_transfer"
+                        label="Bukti Transfer"
+                        accept=".jpg,.jpeg,.png,.pdf"
+                        hint="Format JPG, PNG, atau PDF, maksimal 2 MB."
+                        required
+                    />
+
+                    <div data-proof-preview class="mt-3 hidden overflow-hidden rounded-xl border border-pine-100 bg-white">
+                        <img data-proof-image alt="Pratinjau bukti transfer" class="mx-auto hidden max-h-56 w-auto object-contain">
+                        <p class="flex items-center gap-1.5 border-t border-pine-100 px-3 py-2 text-xs font-medium text-pine-900/70">
+                            <x-icon name="file-text" class="h-3.5 w-3.5 shrink-0" />
+                            <span data-proof-name class="truncate"></span>
+                        </p>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-full sm:col-span-2">
                     Request Top-Up
                     <x-icon name="plus" class="h-4 w-4" />
                 </button>
@@ -124,15 +177,31 @@
                                 <p class="mt-0.5 text-xs text-pine-100/55">
                                     {{ $topUp->created_at->locale('id')->translatedFormat('d M Y, H:i') }} WIB
                                 </p>
+                                @if ($topUp->metode_pembayaran)
+                                    <p class="mt-0.5 text-[11px] text-pine-100/45">{{ $topUp->metode_pembayaran }}</p>
+                                @endif
                             </div>
-                            <span @class([
-                                'badge',
-                                'bg-white/10 text-sand-500' => $topUp->status->value === 'pending',
-                                'bg-pine-100/10 text-pine-100' => $topUp->status->value === 'success',
-                                'bg-red-500/15 text-red-200' => $topUp->status->value === 'failed',
-                            ])>
-                                {{ $topUp->status->label() }}
-                            </span>
+                            <div class="flex flex-col items-end gap-1.5">
+                                <span @class([
+                                    'badge',
+                                    'bg-white/10 text-sand-500' => $topUp->status->value === 'pending',
+                                    'bg-pine-100/10 text-pine-100' => $topUp->status->value === 'success',
+                                    'bg-red-500/15 text-red-200' => $topUp->status->value === 'failed',
+                                ])>
+                                    {{ $topUp->status->label() }}
+                                </span>
+                                @if ($topUp->bukti_transfer)
+                                    <a
+                                        href="{{ Storage::disk('public')->url($topUp->bukti_transfer) }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1 text-[11px] font-semibold text-pine-100/70 underline-offset-2 transition hover:text-white hover:underline"
+                                    >
+                                        <x-icon name="eye" class="h-3.5 w-3.5" />
+                                        Lihat bukti
+                                    </a>
+                                @endif
+                            </div>
                         </li>
                     @empty
                         <li class="rounded-xl border border-dashed border-white/15 px-4 py-6 text-center text-xs text-pine-100/55">
@@ -665,4 +734,66 @@
             <x-icon name="arrow-right" class="h-4 w-4" />
         </a>
     </section>
+
+    <script>
+        (() => {
+            const copyButton = document.querySelector('[data-copy-account]');
+
+            if (copyButton) {
+                const copyLabel = copyButton.querySelector('[data-copy-label]');
+                const defaultLabel = copyLabel.textContent;
+
+                copyButton.addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(copyButton.dataset.copyAccount);
+                        copyLabel.textContent = 'Tersalin!';
+                    } catch (error) {
+                        copyLabel.textContent = 'Gagal menyalin';
+                    }
+
+                    window.setTimeout(() => {
+                        copyLabel.textContent = defaultLabel;
+                    }, 2000);
+                });
+            }
+
+            const proofInput = document.querySelector('#bukti_transfer');
+            const proofPreview = document.querySelector('[data-proof-preview]');
+
+            if (proofInput && proofPreview) {
+                const proofImage = proofPreview.querySelector('[data-proof-image]');
+                const proofName = proofPreview.querySelector('[data-proof-name]');
+                let objectUrl = null;
+
+                proofInput.addEventListener('change', () => {
+                    const file = proofInput.files && proofInput.files[0];
+
+                    if (objectUrl) {
+                        URL.revokeObjectURL(objectUrl);
+                        objectUrl = null;
+                    }
+
+                    if (!file) {
+                        proofPreview.classList.add('hidden');
+                        proofImage.classList.add('hidden');
+                        proofName.textContent = '';
+
+                        return;
+                    }
+
+                    proofName.textContent = file.name;
+                    proofPreview.classList.remove('hidden');
+
+                    if (file.type.startsWith('image/')) {
+                        objectUrl = URL.createObjectURL(file);
+                        proofImage.src = objectUrl;
+                        proofImage.classList.remove('hidden');
+                    } else {
+                        proofImage.removeAttribute('src');
+                        proofImage.classList.add('hidden');
+                    }
+                });
+            }
+        })();
+    </script>
 </x-layouts.dashboard>

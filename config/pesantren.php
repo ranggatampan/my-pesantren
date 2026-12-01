@@ -16,4 +16,16 @@ return [
         'MA / SMA Islam',
         "Program Tahfidz Al-Qur'an",
     ],
+
+    'payment' => [
+        'bank' => 'Bank Syariah Indonesia (BSI)',
+        'account_number' => '7112345678',
+        'account_holder' => 'Yayasan Pondok Pesantren Al-Hikmah',
+        'note' => 'Cantumkan nama santri pada berita transfer. Untuk QRIS atau tunai, bukti pembayaran tetap wajib diunggah.',
+        'methods' => [
+            'Transfer Bank',
+            'QRIS',
+            'Tunai ke Kantor',
+        ],
+    ],
 ];
