@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DonationController as AdminDonationController;
 use App\Http\Controllers\Admin\DonationVerificationController as AdminDonationVerificationController;
 use App\Http\Controllers\Admin\KeuanganController as AdminKeuanganController;
 use App\Http\Controllers\Admin\KoperasiController as AdminKoperasiController;
+use App\Http\Controllers\Admin\KoperasiSettingController as AdminKoperasiSettingController;
 use App\Http\Controllers\Admin\PesananController as AdminPesananController;
 use App\Http\Controllers\Admin\ProdukController as AdminProdukController;
 use App\Http\Controllers\Admin\SantriController as AdminSantriController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Admin\TagihanController as AdminTagihanController;
 use App\Http\Controllers\Admin\TopUpController as AdminTopUpController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\LandingCheckoutController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LandingDonationController;
 use App\Http\Controllers\Psb\PortalController as PsbPortalController;
@@ -31,6 +33,7 @@ Route::get('/psb', [PsbPortalController::class, 'create'])->name('psb.index');
 Route::post('/psb', [PsbPortalController::class, 'store'])->middleware('throttle:5,1')->name('psb.store');
 
 Route::post('/donasi', [LandingDonationController::class, 'store'])->middleware('throttle:6,1')->name('donasi.publik.store');
+Route::post('/kopontren/checkout', [LandingCheckoutController::class, 'store'])->middleware('throttle:10,1')->name('kopontren.checkout');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
@@ -51,6 +54,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/tagihan', [AdminTagihanController::class, 'store'])->name('tagihan.store');
 
     Route::get('/koperasi', AdminKoperasiController::class)->name('koperasi.index');
+    Route::patch('/koperasi/pengaturan', [AdminKoperasiSettingController::class, 'update'])->name('koperasi.pengaturan.update');
     Route::post('/koperasi', [AdminProdukController::class, 'store'])->name('koperasi.store');
     Route::patch('/koperasi/pesanan/{order}/status', [AdminPesananController::class, 'updateStatus'])->name('koperasi.pesanan.status');
     Route::patch('/koperasi/{product}', [AdminProdukController::class, 'update'])->name('koperasi.update');

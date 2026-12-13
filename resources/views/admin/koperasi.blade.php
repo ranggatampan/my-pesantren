@@ -1,6 +1,8 @@
+@use('Illuminate\Support\Facades\Storage')
+
 <x-layouts.dashboard
     title="Manajemen Koperasi"
-    subtitle="Kelola katalog produk kopontren dan pantau pesanan belanja wali santri yang terhubung ke saldo E-Wallet."
+    subtitle="Kelola katalog produk kopontren, promo ongkir dinamis, dan verifikasi pesanan masuk."
 >
     <section class="mt-8 grid gap-4 sm:grid-cols-3" aria-label="Ringkasan koperasi">
         <article class="rounded-2xl border border-pine-100 bg-white p-5 shadow-[0_18px_40px_-36px_rgba(6,37,26,0.6)]">
@@ -43,6 +45,147 @@
             </p>
             <p class="mt-1 text-sm text-pine-900/55">Nilai pesanan selesai</p>
         </article>
+    </section>
+
+    <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="promo-ongkir-heading">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
+            <div>
+                <h2 id="promo-ongkir-heading" class="text-lg font-semibold tracking-tight text-pine-950">Pengaturan Promo Ongkir &amp; Radius Delivery</h2>
+                <p class="mt-1 text-sm text-pine-900/55">Atur mode promo ongkir sewaktu-waktu, batas jarak maksimal, dan titik koordinat Pondok Pesantren.</p>
+            </div>
+            <span @class([
+                'badge',
+                'bg-pine-100 text-pine-800' => $setting->promo_aktif,
+                'bg-sand-100 text-sand-600' => ! $setting->promo_aktif,
+            ])>
+                {{ $setting->promo_aktif ? $promoModes[$setting->promo_mode] ?? 'Aktif' : 'Tarif Normal (Promo Nonaktif)' }}
+            </span>
+        </div>
+
+        <form method="POST" action="{{ route('admin.koperasi.pengaturan.update') }}" class="grid gap-5 px-6 py-6 sm:grid-cols-2 lg:grid-cols-4">
+            @csrf
+            @method('PATCH')
+
+            <div>
+                <label for="promo_mode" class="mb-2 block text-sm font-semibold text-pine-900">Mode Promo Ongkir</label>
+                <select
+                    id="promo_mode"
+                    name="promo_mode"
+                    class="w-full rounded-xl border border-pine-200 bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                >
+                    @foreach ($promoModes as $modeKey => $modeLabel)
+                        <option value="{{ $modeKey }}" @selected(old('promo_mode', $setting->promo_mode) === $modeKey)>{{ $modeLabel }}</option>
+                    @endforeach
+                </select>
+                @error('promo_mode')
+                    <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="promo_aktif" class="mb-2 block text-sm font-semibold text-pine-900">Status Promo</label>
+                <select
+                    id="promo_aktif"
+                    name="promo_aktif"
+                    class="w-full rounded-xl border border-pine-200 bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                >
+                    <option value="1" @selected((string) old('promo_aktif', $setting->promo_aktif ? '1' : '0') === '1')>Aktif</option>
+                    <option value="0" @selected((string) old('promo_aktif', $setting->promo_aktif ? '1' : '0') === '0')>Nonaktif (Pakai Tarif Normal)</option>
+                </select>
+            </div>
+
+            <x-form-input
+                name="tarif_normal"
+                label="Tarif Ongkir Normal (Rp)"
+                type="number"
+                min="0"
+                max="1000000"
+                step="500"
+                :value="$setting->tarif_normal"
+                required
+            />
+
+            <x-form-input
+                name="max_radius_km"
+                label="Batas Maks. Delivery (km)"
+                type="number"
+                min="0.5"
+                max="200"
+                step="0.5"
+                :value="$setting->max_radius_km"
+                required
+            />
+
+            <x-form-input
+                name="promo_radius_km"
+                label="Radius Gratis Ongkir (km)"
+                type="number"
+                min="0"
+                max="100"
+                step="0.5"
+                :value="$setting->promo_radius_km"
+                required
+            />
+
+            <x-form-input
+                name="promo_min_belanja"
+                label="Minimal Belanja Gratis (Rp)"
+                type="number"
+                min="0"
+                max="100000000"
+                step="1000"
+                :value="$setting->promo_min_belanja"
+                required
+            />
+
+            <x-form-input
+                name="tarif_flat_promo"
+                label="Tarif Flat Promo (Rp)"
+                type="number"
+                min="0"
+                max="1000000"
+                step="500"
+                :value="$setting->tarif_flat_promo"
+                required
+            />
+
+            <div class="grid grid-cols-2 gap-3">
+                <x-form-input
+                    name="pondok_latitude"
+                    label="Latitude Pondok"
+                    type="number"
+                    step="0.0000001"
+                    :value="$setting->pondok_latitude"
+                    required
+                />
+
+                <x-form-input
+                    name="pondok_longitude"
+                    label="Longitude Pondok"
+                    type="number"
+                    step="0.0000001"
+                    :value="$setting->pondok_longitude"
+                    required
+                />
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-pine-100 pt-4 sm:col-span-2 lg:col-span-4">
+                <a
+                    href="https://www.google.com/maps?q={{ $setting->pondok_latitude }},{{ $setting->pondok_longitude }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-pine-700 hover:underline"
+                >
+                    <x-icon name="map-pin" class="h-4 w-4" />
+                    Cek titik pusat Pondok di Google Maps
+                </a>
+
+                <button type="submit" class="btn btn-primary">
+                    Simpan Pengaturan Ongkir
+                    <x-icon name="check" class="h-4 w-4" />
+                </button>
+            </div>
+        </form>
     </section>
 
     <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="produk-form-heading">
@@ -232,7 +375,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
             <div>
                 <h2 id="pesanan-masuk-heading" class="text-lg font-semibold tracking-tight text-pine-950">Pesanan masuk</h2>
-                <p class="mt-1 text-sm text-pine-900/55">Histori belanja wali santri di koperasi pondok.</p>
+                <p class="mt-1 text-sm text-pine-900/55">Verifikasi pesanan dari katalog umum, titipan santri, dan E-Wallet wali santri.</p>
             </div>
             <span class="badge bg-pine-50 text-pine-700">
                 <x-icon name="package" class="h-3.5 w-3.5" />
@@ -241,45 +384,89 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[960px] text-left text-sm">
+            <table class="w-full min-w-[1120px] text-left text-sm">
                 <thead>
                     <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
                         <th scope="col" class="px-6 py-3">Pesanan</th>
-                        <th scope="col" class="px-6 py-3">Wali Santri</th>
-                        <th scope="col" class="px-6 py-3">Item</th>
-                        <th scope="col" class="px-6 py-3">Total</th>
+                        <th scope="col" class="px-6 py-3">Pemesan</th>
+                        <th scope="col" class="px-6 py-3">Item &amp; Pengambilan</th>
+                        <th scope="col" class="px-6 py-3">Total &amp; Bukti</th>
                         <th scope="col" class="px-6 py-3">Status</th>
                         <th scope="col" class="px-6 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-pine-100">
                     @forelse ($orders as $order)
-                        @php
-                            $transisi = match ($order->status->value) {
-                                'pending' => ['diproses' => 'Diproses', 'dibatalkan' => 'Batalkan'],
-                                'diproses' => ['selesai' => 'Selesai', 'dibatalkan' => 'Batalkan'],
-                                default => [],
-                            };
-                        @endphp
-
                         <tr class="transition hover:bg-pine-50/40">
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-4 align-top">
                                 <p class="font-mono text-xs font-semibold text-pine-900/70">{{ $order->kodePesanan() }}</p>
                                 <p class="mt-0.5 text-[11px] text-pine-900/45">
                                     {{ $order->created_at->locale('id')->translatedFormat('d M Y, H:i') }} WIB
                                 </p>
+                                <span class="mt-1.5 inline-flex rounded-full bg-pine-50 px-2.5 py-0.5 text-[10px] font-semibold text-pine-700">
+                                    {{ $order->tipePembeliLabel() }}
+                                </span>
                             </td>
-                            <td class="px-6 py-4">
-                                <p class="font-semibold text-pine-950">{{ $order->user->name }}</p>
-                                <p class="mt-0.5 text-xs text-pine-900/50">{{ $order->user->email }}</p>
+                            <td class="px-6 py-4 align-top">
+                                <p class="font-semibold text-pine-950">{{ $order->pemesanLabel() }}</p>
+                                <p class="mt-0.5 text-xs text-pine-900/50">{{ $order->no_hp_pemesan ?? $order->user?->email ?? '—' }}</p>
+                                @if ($order->nama_santri_tujuan)
+                                    <p class="mt-1 text-xs font-medium text-pine-700">Santri: {{ $order->nama_santri_tujuan }}</p>
+                                @endif
                             </td>
-                            <td class="px-6 py-4 text-pine-900/70">
-                                {{ $order->items->map(fn ($item) => ($item->product?->nama_produk ?? 'Produk').' x'.$item->jumlah)->implode(', ') }}
+                            <td class="px-6 py-4 align-top text-pine-900/70">
+                                <p class="font-medium text-pine-950">
+                                    {{ $order->items->map(fn ($item) => ($item->product?->nama_produk ?? 'Produk').' x'.$item->jumlah)->implode(', ') }}
+                                </p>
+                                <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                                    <span class="rounded-full bg-sand-100 px-2.5 py-0.5 font-semibold text-sand-600">
+                                        {{ $order->pengambilanLabel() }}
+                                        @if ($order->jarak_km !== null)
+                                            ({{ number_format($order->jarak_km, 2) }} km)
+                                        @endif
+                                    </span>
+                                    @if ($order->googleMapsUrl())
+                                        <a
+                                            href="{{ $order->googleMapsUrl() }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-1 font-semibold text-pine-700 hover:underline"
+                                        >
+                                            <x-icon name="map-pin" class="h-3.5 w-3.5" />
+                                            Buka di Maps
+                                        </a>
+                                    @endif
+                                </div>
+                                @if ($order->alamat_pengiriman)
+                                    <p class="mt-1 max-w-xs text-xs text-pine-900/55">{{ $order->alamat_pengiriman }}</p>
+                                @endif
                             </td>
-                            <td class="px-6 py-4 font-semibold text-pine-950">
-                                <x-rupiah :value="$order->total_harga" />
+                            <td class="px-6 py-4 align-top">
+                                <p class="font-semibold text-pine-950">
+                                    <x-rupiah :value="$order->total_harga" />
+                                </p>
+                                <p class="mt-0.5 text-[11px] text-pine-900/50">
+                                    Ongkir: <x-rupiah :value="$order->ongkir" />
+                                    @if ($order->promo_ongkir_label)
+                                        · {{ $order->promo_ongkir_label }}
+                                    @endif
+                                </p>
+                                <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                                    <span class="text-[11px] font-medium text-pine-800">{{ $order->metode_pembayaran ?? 'E-Wallet' }}</span>
+                                    @if ($order->bukti_pembayaran)
+                                        <a
+                                            href="{{ Storage::disk('public')->url($order->bukti_pembayaran) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-pine-800 hover:bg-pine-50"
+                                        >
+                                            <x-icon name="eye" class="h-3 w-3" />
+                                            Lihat Bukti
+                                        </a>
+                                    @endif
+                                </div>
                             </td>
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-4 align-top">
                                 <span @class([
                                     'badge',
                                     'bg-sand-100 text-sand-600' => $order->status->value === 'pending',
@@ -290,10 +477,30 @@
                                     {{ $order->status->label() }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4">
-                                @if ($transisi === [])
-                                    <p class="text-right text-[11px] font-semibold text-pine-900/40">Final</p>
-                                @else
+                            <td class="px-6 py-4 align-top">
+                                @if ($order->status->value === 'pending')
+                                    <div class="flex flex-wrap items-center justify-end gap-1.5">
+                                        <form method="POST" action="{{ route('admin.koperasi.pesanan.status', $order) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="diproses">
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
+                                                <x-icon name="check" class="h-3.5 w-3.5" />
+                                                Setujui
+                                            </button>
+                                        </form>
+
+                                        <form method="POST" action="{{ route('admin.koperasi.pesanan.status', $order) }}" onsubmit="return confirm('Tolak atau batalkan pesanan ini?')">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="dibatalkan">
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700">
+                                                <x-icon name="close" class="h-3.5 w-3.5" />
+                                                Tolak
+                                            </button>
+                                        </form>
+                                    </div>
+                                @elseif ($order->status->value === 'diproses')
                                     <form method="POST" action="{{ route('admin.koperasi.pesanan.status', $order) }}" class="flex items-center justify-end gap-1.5">
                                         @csrf
                                         @method('PATCH')
@@ -303,9 +510,8 @@
                                             aria-label="Status baru untuk {{ $order->kodePesanan() }}"
                                             class="rounded-xl border border-pine-200 bg-white px-2.5 py-1.5 text-xs text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
                                         >
-                                            @foreach ($transisi as $value => $label)
-                                                <option value="{{ $value }}">{{ $label }}</option>
-                                            @endforeach
+                                            <option value="selesai">Selesai</option>
+                                            <option value="dibatalkan">Batalkan</option>
                                         </select>
 
                                         <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
@@ -313,6 +519,8 @@
                                             Simpan
                                         </button>
                                     </form>
+                                @else
+                                    <p class="text-right text-[11px] font-semibold text-pine-900/40">Final</p>
                                 @endif
                             </td>
                         </tr>
@@ -323,7 +531,7 @@
                                     <x-icon name="package" class="h-6 w-6" />
                                 </span>
                                 <p class="mt-3 text-sm font-semibold text-pine-950">Belum ada pesanan</p>
-                                <p class="mt-1 text-xs text-pine-900/50">Pesanan wali santri akan muncul di sini setelah checkout koperasi.</p>
+                                <p class="mt-1 text-xs text-pine-900/50">Pesanan dari katalog kopontren maupun wali santri akan muncul di sini.</p>
                             </td>
                         </tr>
                     @endforelse

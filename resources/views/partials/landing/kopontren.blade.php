@@ -15,58 +15,90 @@
                     Hasil karya santri dan unit usaha pesantren, dikelola secara profesional. Setiap pembelian mendukung program kemandirian dan beasiswa santri.
                 </p>
             </div>
-            <div class="reveal reveal-delay-1 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-pine-100/80">
-                <x-icon name="store" class="h-5 w-5 text-sand-500" />
-                Dikelola langsung oleh santri
+            <div class="reveal reveal-delay-1 flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-pine-100/80">
+                    <x-icon name="store" class="h-5 w-5 text-sand-500" />
+                    Dikelola langsung oleh santri
+                </div>
+
+                <button
+                    type="button"
+                    data-cart-view
+                    class="inline-flex items-center gap-2 rounded-2xl border border-sand-500/40 bg-sand-500 px-4 py-3 text-sm font-semibold text-pine-950 transition hover:bg-sand-100"
+                >
+                    <x-icon name="cart" class="h-4 w-4" />
+                    Lihat Keranjang
+                    <span data-cart-count class="hidden rounded-full bg-pine-950 px-2 py-0.5 text-[11px] font-bold text-white">0</span>
+                </button>
             </div>
         </div>
 
-        <div class="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            @foreach ($products as $product)
-                <article class="group reveal flex flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-white/10 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-emerald-900/20">
-                    <div class="relative flex aspect-[4/3] items-center justify-center overflow-hidden" style="background-image: linear-gradient(135deg, {{ $product['tint_from'] }}, {{ $product['tint_to'] }});">
-                        <div class="absolute inset-0 opacity-40" aria-hidden="true">
-                            <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full border border-pine-900/15"></div>
-                            <div class="absolute -bottom-10 -left-6 h-32 w-32 rounded-full border border-pine-900/10"></div>
+        @if ($products === [])
+            <div class="mt-12 rounded-3xl border border-dashed border-white/15 bg-white/5 px-6 py-12 text-center">
+                <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-sand-500">
+                    <x-icon name="shopping-bag" class="h-6 w-6" />
+                </span>
+                <p class="mt-4 font-serif text-lg font-semibold text-white">Produk Kopontren sedang disiapkan</p>
+                <p class="mt-1 text-sm text-pine-100/65">Katalog akan tampil otomatis setelah produk diaktifkan oleh admin koperasi.</p>
+            </div>
+        @else
+            <div class="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                @foreach ($products as $product)
+                    <article class="group reveal flex flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-white/10 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-emerald-900/20">
+                        <div class="relative flex aspect-[4/3] items-center justify-center overflow-hidden" style="background-image: linear-gradient(135deg, {{ $product['tint_from'] }}, {{ $product['tint_to'] }});">
+                            <div class="absolute inset-0 opacity-40" aria-hidden="true">
+                                <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full border border-pine-900/15"></div>
+                                <div class="absolute -bottom-10 -left-6 h-32 w-32 rounded-full border border-pine-900/10"></div>
+                            </div>
+
+                            @if ($product['badge'])
+                                <span class="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-pine-800 shadow-sm">
+                                    {{ $product['badge'] }}
+                                </span>
+                            @endif
+
+                            <span class="absolute right-3 top-3 rounded-full bg-pine-950/80 px-2.5 py-1 text-[10px] font-semibold text-white">
+                                Stok {{ $product['stok'] }}
+                            </span>
+
+                            <span class="relative grid h-24 w-24 place-items-center rounded-full bg-white/55 text-pine-900/70 ring-1 ring-white/70 transition duration-500 group-hover:scale-105">
+                                <x-icon :name="$product['icon']" class="h-11 w-11" />
+                            </span>
                         </div>
 
-                        <span class="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-pine-800 shadow-sm">
-                            {{ $product['badge'] }}
-                        </span>
+                        <div class="flex flex-1 flex-col p-5 sm:p-6">
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-pine-600">{{ $product['category'] }}</p>
+                            <h3 class="mt-2 font-serif text-base font-semibold leading-snug text-pine-950">{{ $product['name'] }}</h3>
+                            <p class="mt-2 text-sm leading-relaxed text-pine-900/60">{{ $product['description'] }}</p>
 
-                        <span class="relative grid h-24 w-24 place-items-center rounded-full bg-white/55 text-pine-900/70 ring-1 ring-white/70 transition duration-500 group-hover:scale-105">
-                            <x-icon :name="$product['icon']" class="h-11 w-11" />
-                        </span>
-                    </div>
-
-                    <div class="flex flex-1 flex-col p-5 sm:p-6">
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-pine-600">{{ $product['category'] }}</p>
-                        <h3 class="mt-2 font-serif text-base font-semibold leading-snug text-pine-950">{{ $product['name'] }}</h3>
-                        <p class="mt-2 text-sm leading-relaxed text-pine-900/60">{{ $product['description'] }}</p>
-
-                        <div class="mt-auto flex items-end justify-between gap-3 pt-5">
-                            <p class="text-base font-semibold tracking-tight text-pine-950">
-                                Rp {{ number_format($product['price'], 0, ',', '.') }}
-                                <span class="block text-[11px] font-medium text-pine-900/50">/ {{ $product['unit'] }}</span>
-                            </p>
-                            <button
-                                type="button"
-                                data-add-to-cart
-                                data-name="{{ $product['name'] }}"
-                                class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-pine-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-pine-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine-600 focus-visible:ring-offset-2"
-                                aria-label="Tambahkan {{ $product['name'] }} ke keranjang"
-                            >
-                                <x-icon name="cart" class="h-4 w-4" />
-                                Add to Cart
-                            </button>
+                            <div class="mt-auto flex items-end justify-between gap-3 pt-5">
+                                <p class="text-base font-semibold tracking-tight text-pine-950">
+                                    Rp {{ number_format($product['price'], 0, ',', '.') }}
+                                    <span class="block text-[11px] font-medium text-pine-900/50">/ {{ $product['unit'] }}</span>
+                                </p>
+                                <button
+                                    type="button"
+                                    data-add-to-cart
+                                    data-product-id="{{ $product['id'] }}"
+                                    data-name="{{ $product['name'] }}"
+                                    data-price="{{ $product['price'] }}"
+                                    data-stok="{{ $product['stok'] }}"
+                                    data-unit="{{ $product['unit'] }}"
+                                    class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-pine-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-pine-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine-600 focus-visible:ring-offset-2"
+                                    aria-label="Tambahkan {{ $product['name'] }} ke keranjang"
+                                >
+                                    <x-icon name="cart" class="h-4 w-4" />
+                                    Add to Cart
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                </article>
-            @endforeach
-        </div>
+                    </article>
+                @endforeach
+            </div>
+        @endif
 
         <div class="mt-8 flex flex-col gap-3 text-xs text-pine-100/55 sm:flex-row sm:items-center sm:justify-between">
-            <p>Harga belum termasuk ongkos kirim. Pembayaran manual melalui transfer bank atau QRIS.</p>
+            <p>Tersedia layanan Ambil di Pondok, Titip Santri ke Asrama, dan Delivery dengan pengecekan jarak peta otomatis.</p>
             <p class="inline-flex items-center gap-2">
                 <x-icon name="leaf" class="h-4 w-4 text-sand-500" />
                 Sebagian hasil penjualan dialokasikan untuk beasiswa santri

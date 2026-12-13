@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatusDonasi;
 use App\Models\Campaign;
+use App\Models\KoperasiSetting;
+use App\Models\Product;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 
@@ -30,6 +32,34 @@ class LandingController extends Controller
                 'percentage' => $campaign->progressPercentage(),
             ])
             ->all();
+
+        $products = Product::query()
+            ->tersedia()
+            ->orderBy('nama_produk')
+            ->get()
+            ->map(fn (Product $product): array => $product->toLandingCard())
+            ->values()
+            ->all();
+
+        $koperasiSetting = KoperasiSetting::current()->toFrontendConfig();
+
+        $authUser = auth()->user();
+        $isWali = $authUser?->isWaliSantri() ?? false;
+        $waliSantris = $isWali
+            ? $authUser->santris()
+                ->orderBy('nama_lengkap')
+                ->get(['id', 'nama_lengkap', 'jenjang_tujuan', 'status_pendaftaran'])
+                ->map(fn ($santri): array => [
+                    'id' => $santri->id,
+                    'nama' => $santri->nama_lengkap,
+                    'jenjang' => $santri->jenjang_tujuan ?: 'Santri',
+                    'status' => $santri->status_pendaftaran->label(),
+                ])
+                ->all()
+            : [];
+
+        $waliWalletSaldo = $isWali ? (int) ($authUser->wallet?->saldo ?? 0) : 0;
+        $waliServicesLocked = $isWali ? $authUser->hasPendingSantriVerification() : true;
 
         return view('landing', [
             'pesantren' => config('pesantren'),
@@ -59,52 +89,12 @@ class LandingController extends Controller
                 'author' => 'KH. Ahmad Fauzi',
                 'role' => 'Pengasuh Pondok Pesantren Al-Hikmah',
             ],
-            'products' => [
-                [
-                    'name' => 'Kopi Arabika Santri',
-                    'category' => 'Olahan Kopi',
-                    'description' => 'Single origin dari kebun pesantren, disangrai medium untuk rasa cokelat dan jeruk yang seimbang.',
-                    'price' => 45000,
-                    'unit' => '250 gram',
-                    'badge' => 'Best Seller',
-                    'icon' => 'coffee',
-                    'tint_from' => '#F4E8D6',
-                    'tint_to' => '#D9BC92',
-                ],
-                [
-                    'name' => 'Madu Hutan Asli',
-                    'category' => 'Hasil Bumi',
-                    'description' => 'Madu murni dari peternak binaan pesantren, tanpa campuran gula dan tanpa pemanasan.',
-                    'price' => 85000,
-                    'unit' => '500 ml',
-                    'badge' => 'Stok Terbatas',
-                    'icon' => 'droplet',
-                    'tint_from' => '#FBEBC6',
-                    'tint_to' => '#E9C06A',
-                ],
-                [
-                    'name' => 'Beras Organik Premium',
-                    'category' => 'Sembako',
-                    'description' => 'Beras pandan wangi dari sawah organik mitra pesantren, pulen dan beraroma alami.',
-                    'price' => 78000,
-                    'unit' => '5 kg',
-                    'badge' => 'Baru',
-                    'icon' => 'wheat',
-                    'tint_from' => '#E7F2E4',
-                    'tint_to' => '#BFD9BC',
-                ],
-                [
-                    'name' => 'Batik Tulis Pesantren',
-                    'category' => 'Kriya Santri',
-                    'description' => 'Batik tulis motif khas pesantren karya santri, pewarna alami, dan dikerjakan secara handmade.',
-                    'price' => 185000,
-                    'unit' => 'per pcs',
-                    'badge' => 'Handmade',
-                    'icon' => 'palette',
-                    'tint_from' => '#F0E4DC',
-                    'tint_to' => '#C9A392',
-                ],
-            ],
+            'products' => $products,
+            'koperasiSetting' => $koperasiSetting,
+            'isWali' => $isWali,
+            'waliSantris' => $waliSantris,
+            'waliWalletSaldo' => $waliWalletSaldo,
+            'waliServicesLocked' => $waliServicesLocked,
             'campaigns' => $campaigns,
             'steps' => [
                 ['title' => 'Pendaftaran Online', 'description' => 'Isi formulir pendaftaran dan unggah berkas persyaratan melalui portal PSB.', 'meta' => '±10 menit', 'icon' => 'book-open'],

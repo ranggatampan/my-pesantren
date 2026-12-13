@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\StatusPesanan;
 use App\Http\Controllers\Controller;
+use App\Models\KoperasiSetting;
 use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class KoperasiController extends Controller
             : null;
 
         $orders = Order::query()
-            ->with(['user', 'items.product'])
+            ->with(['user', 'santri', 'items.product'])
             ->latest()
             ->limit(50)
             ->get();
@@ -34,6 +35,8 @@ class KoperasiController extends Controller
             'products' => $products,
             'editing' => $editing,
             'orders' => $orders,
+            'setting' => KoperasiSetting::current(),
+            'promoModes' => KoperasiSetting::PROMO_MODES,
             'summary' => [
                 'produkAktif' => $products->where('is_active', true)->count(),
                 'pesananMenunggu' => Order::query()->where('status', StatusPesanan::Pending->value)->count(),
