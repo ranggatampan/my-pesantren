@@ -21,11 +21,18 @@ return [
         'bank' => 'Bank Syariah Indonesia (BSI)',
         'account_number' => '7112345678',
         'account_holder' => 'Yayasan Pondok Pesantren Al-Hikmah',
+        'qris_image' => 'images/qris-pesantren.png',
         'note' => 'Cantumkan nama santri pada berita transfer. Untuk QRIS atau tunai, bukti pembayaran tetap wajib diunggah.',
+        'public_note' => 'Cantumkan nama donatur atau nama campaign pada berita transfer.',
         'methods' => [
             'Transfer Bank',
             'QRIS',
             'Tunai ke Kantor',
         ],
+        'public_methods' => [
+            'Transfer Bank',
+            'QRIS',
+        ],
+        'office_info' => 'Ingin berdonasi tunai secara langsung? Silakan kunjungi Kantor Sekretariat Pondok Pesantren Al-Hikmah (Senin–Sabtu, 08.00–16.00 WIB).',
     ],
 ];

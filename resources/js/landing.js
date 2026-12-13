@@ -285,6 +285,22 @@ if (donateModal) {
             proofLabel.classList.remove('hidden');
         });
     }
+
+    const paymentSelect = donateModal.querySelector('select[name="metode_pembayaran"]');
+    const paymentPanels = donateModal.querySelectorAll('[data-donate-method-panel]');
+
+    if (paymentSelect && paymentPanels.length > 0) {
+        const syncPaymentPanels = () => {
+            const activeMethod = paymentSelect.value === 'QRIS' ? 'QRIS' : 'Transfer Bank';
+
+            paymentPanels.forEach((panel) => {
+                panel.classList.toggle('hidden', panel.dataset.donateMethodPanel !== activeMethod);
+            });
+        };
+
+        syncPaymentPanels();
+        paymentSelect.addEventListener('change', syncPaymentPanels);
+    }
 }
 
 document.querySelectorAll('[data-copy-text]').forEach((button) => {

@@ -83,22 +83,68 @@
             </div>
 
             <div class="mt-5 rounded-2xl border border-pine-100 bg-pine-50/60 p-4">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-pine-900/50">Rekening tujuan transfer</p>
-                        <p class="mt-1 text-sm font-semibold text-pine-950">{{ config('pesantren.payment.bank') }}</p>
-                        <p class="mt-0.5 font-mono text-lg font-semibold tracking-wide text-pine-900">{{ config('pesantren.payment.account_number') }}</p>
-                        <p class="mt-0.5 text-xs text-pine-900/55">a.n. {{ config('pesantren.payment.account_holder') }}</p>
-                    </div>
+                <div data-topup-method-panel="Transfer Bank" @class(['hidden' => in_array(old('metode_pembayaran'), ['QRIS', 'Tunai ke Kantor'], true)])>
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-pine-900/50">Rekening tujuan transfer</p>
+                            <p class="mt-1 text-sm font-semibold text-pine-950">{{ config('pesantren.payment.bank') }}</p>
+                            <p class="mt-0.5 font-mono text-lg font-semibold tracking-wide text-pine-900">{{ config('pesantren.payment.account_number') }}</p>
+                            <p class="mt-0.5 text-xs text-pine-900/55">a.n. {{ config('pesantren.payment.account_holder') }}</p>
+                        </div>
 
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
-                        data-copy-account="{{ config('pesantren.payment.account_number') }}"
-                    >
-                        <x-icon name="copy" class="h-3.5 w-3.5" />
-                        <span data-copy-label aria-live="polite">Salin No. Rekening</span>
-                    </button>
+                        <button
+                            type="button"
+                            class="inline-flex items-center gap-1.5 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
+                            data-copy-account="{{ config('pesantren.payment.account_number') }}"
+                        >
+                            <x-icon name="copy" class="h-3.5 w-3.5" />
+                            <span data-copy-label aria-live="polite">Salin No. Rekening</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div data-topup-method-panel="QRIS" @class(['hidden' => old('metode_pembayaran') !== 'QRIS'])>
+                    <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex items-center gap-4">
+                            <img
+                                src="{{ asset(config('pesantren.payment.qris_image')) }}"
+                                alt="QRIS Resmi {{ config('pesantren.payment.account_holder') }}"
+                                class="h-24 w-24 shrink-0 rounded-xl border border-pine-200 bg-white object-contain p-1.5 shadow-sm"
+                            >
+                            <div>
+                                <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-pine-900/50">Scan QRIS Resmi Pesantren</p>
+                                <p class="mt-1 text-sm font-semibold text-pine-950">{{ config('pesantren.payment.account_holder') }}</p>
+                                <p class="mt-1 text-xs leading-relaxed text-pine-900/60">Pindai kode QRIS untuk melakukan pembayaran top-up, lalu unggah bukti transaksi.</p>
+                            </div>
+                        </div>
+
+                        <a
+                            href="{{ asset(config('pesantren.payment.qris_image')) }}"
+                            download="QRIS-Pesantren-Al-Hikmah.png"
+                            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-pine-200 bg-white px-3.5 py-2 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
+                        >
+                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <path d="M12 4v11m0 0-4-4m4 4 4-4" />
+                                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                            </svg>
+                            Unduh Gambar QRIS
+                        </a>
+                    </div>
+                </div>
+
+                <div data-topup-method-panel="Tunai ke Kantor" @class(['hidden' => old('metode_pembayaran') !== 'Tunai ke Kantor'])>
+                    <div class="flex items-start gap-3">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-pine-700 shadow-sm">
+                            <x-icon name="building" class="h-5 w-5" />
+                        </span>
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-pine-900/50">Pembayaran tunai di kantor bendahara</p>
+                            <p class="mt-1 text-sm font-semibold text-pine-950">Kantor Bendahara {{ config('pesantren.name') }}</p>
+                            <p class="mt-1 text-xs leading-relaxed text-pine-900/60">
+                                Serahkan dana top-up secara langsung kepada petugas bendahara ({{ config('pesantren.hours') }}), lalu unggah foto kwitansi resmi pada kolom Bukti Transfer di bawah ini.
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
                 <p class="mt-3 flex items-start gap-2 border-t border-pine-100 pt-3 text-xs leading-relaxed text-pine-900/55">
@@ -755,6 +801,25 @@
                         copyLabel.textContent = defaultLabel;
                     }, 2000);
                 });
+            }
+
+            const topUpSelect = document.querySelector('#keuangan select[name="metode_pembayaran"]');
+            const topUpPanels = document.querySelectorAll('#keuangan [data-topup-method-panel]');
+
+            if (topUpSelect && topUpPanels.length > 0) {
+                const syncTopUpPanels = () => {
+                    const selected = topUpSelect.value;
+                    const activeMethod = selected === 'QRIS' || selected === 'Tunai ke Kantor'
+                        ? selected
+                        : 'Transfer Bank';
+
+                    topUpPanels.forEach((panel) => {
+                        panel.classList.toggle('hidden', panel.dataset.topupMethodPanel !== activeMethod);
+                    });
+                };
+
+                syncTopUpPanels();
+                topUpSelect.addEventListener('change', syncTopUpPanels);
             }
 
             const proofInput = document.querySelector('#bukti_transfer');

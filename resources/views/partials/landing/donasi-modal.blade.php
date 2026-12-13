@@ -32,27 +32,58 @@
         </div>
 
         <div class="mt-5 rounded-2xl border border-pine-100 bg-pine-50/60 p-4">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-pine-900/50">Rekening tujuan transfer</p>
-                    <p class="mt-1 text-sm font-semibold text-pine-950">{{ config('pesantren.payment.bank') }}</p>
-                    <p class="mt-0.5 font-mono text-lg font-semibold tracking-wide text-pine-900">{{ config('pesantren.payment.account_number') }}</p>
-                    <p class="mt-0.5 text-xs text-pine-900/55">a.n. {{ config('pesantren.payment.account_holder') }}</p>
-                </div>
+            <div data-donate-method-panel="Transfer Bank" @class(['hidden' => old('metode_pembayaran') === 'QRIS'])>
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-pine-900/50">Rekening tujuan transfer</p>
+                        <p class="mt-1 text-sm font-semibold text-pine-950">{{ config('pesantren.payment.bank') }}</p>
+                        <p class="mt-0.5 font-mono text-lg font-semibold tracking-wide text-pine-900">{{ config('pesantren.payment.account_number') }}</p>
+                        <p class="mt-0.5 text-xs text-pine-900/55">a.n. {{ config('pesantren.payment.account_holder') }}</p>
+                    </div>
 
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-1.5 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
-                    data-copy-text="{{ config('pesantren.payment.account_number') }}"
-                >
-                    <x-icon name="copy" class="h-3.5 w-3.5" />
-                    <span data-copy-label aria-live="polite">Salin No. Rekening</span>
-                </button>
+                    <button
+                        type="button"
+                        class="inline-flex items-center gap-1.5 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
+                        data-copy-text="{{ config('pesantren.payment.account_number') }}"
+                    >
+                        <x-icon name="copy" class="h-3.5 w-3.5" />
+                        <span data-copy-label aria-live="polite">Salin No. Rekening</span>
+                    </button>
+                </div>
+            </div>
+
+            <div data-donate-method-panel="QRIS" @class(['hidden' => old('metode_pembayaran') !== 'QRIS'])>
+                <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex items-center gap-4">
+                        <img
+                            src="{{ asset(config('pesantren.payment.qris_image')) }}"
+                            alt="QRIS Resmi {{ config('pesantren.payment.account_holder') }}"
+                            class="h-28 w-28 shrink-0 rounded-xl border border-pine-200 bg-white object-contain p-1.5 shadow-sm"
+                        >
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-pine-900/50">Scan QRIS Resmi Pesantren</p>
+                            <p class="mt-1 text-sm font-semibold text-pine-950">{{ config('pesantren.payment.account_holder') }}</p>
+                            <p class="mt-1 text-xs leading-relaxed text-pine-900/60">Pindai kode QRIS melalui aplikasi mobile banking atau e-wallet, lalu unggah bukti pembayaran.</p>
+                        </div>
+                    </div>
+
+                    <a
+                        href="{{ asset(config('pesantren.payment.qris_image')) }}"
+                        download="QRIS-Pesantren-Al-Hikmah.png"
+                        class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-pine-200 bg-white px-3.5 py-2 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
+                    >
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M12 4v11m0 0-4-4m4 4 4-4" />
+                            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                        </svg>
+                        Unduh Gambar QRIS
+                    </a>
+                </div>
             </div>
 
             <p class="mt-3 flex items-start gap-2 border-t border-pine-100 pt-3 text-xs leading-relaxed text-pine-900/55">
                 <x-icon name="shield-check" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                {{ config('pesantren.payment.note') }}
+                {{ config('pesantren.payment.public_note') }}
             </p>
         </div>
 
@@ -104,7 +135,7 @@
             <x-form-select
                 name="metode_pembayaran"
                 label="Metode Pembayaran"
-                :options="collect(config('pesantren.payment.methods'))->mapWithKeys(fn ($method) => [$method => $method])->all()"
+                :options="collect(config('pesantren.payment.public_methods'))->mapWithKeys(fn ($method) => [$method => $method])->all()"
                 placeholder="Pilih metode pembayaran"
                 required
             />
@@ -136,5 +167,10 @@
                 <x-icon name="heart" class="h-4 w-4" />
             </button>
         </form>
+
+        <div class="mt-5 flex items-start gap-2.5 rounded-2xl border border-pine-100 bg-pine-50/40 px-4 py-3 text-xs leading-relaxed text-pine-900/65">
+            <x-icon name="building" class="mt-0.5 h-4 w-4 shrink-0 text-pine-700" />
+            <p>{{ config('pesantren.payment.office_info') }}</p>
+        </div>
     </div>
 </div>

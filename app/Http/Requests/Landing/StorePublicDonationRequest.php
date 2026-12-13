@@ -28,7 +28,7 @@ class StorePublicDonationRequest extends FormRequest
             ],
             'no_hp_donatur' => ['nullable', 'string', 'max:25', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/'],
             'nominal' => ['required', 'integer', 'min:10000', 'max:100000000'],
-            'metode_pembayaran' => ['required', 'string', Rule::in(config('pesantren.payment.methods'))],
+            'metode_pembayaran' => ['required', 'string', Rule::in(config('pesantren.payment.public_methods'))],
             'pesan' => ['nullable', 'string', 'max:500'],
             'bukti_transfer' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
         ];
