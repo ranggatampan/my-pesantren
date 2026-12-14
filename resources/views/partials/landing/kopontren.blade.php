@@ -30,29 +30,6 @@
                     Lihat Keranjang
                     <span data-cart-count class="hidden rounded-full bg-pine-950 px-2 py-0.5 text-[11px] font-bold text-white">0</span>
                 </button>
-
-                @if ($products !== [])
-                    <div class="flex items-center gap-2">
-                        <button
-                            type="button"
-                            data-kopontren-prev
-                            aria-label="Geser produk Kopontren ke kiri"
-                            class="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
-                        >
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M19.5 12h-15M10.5 6l-6 6 6 6" />
-                            </svg>
-                        </button>
-                        <button
-                            type="button"
-                            data-kopontren-next
-                            aria-label="Geser produk Kopontren ke kanan"
-                            class="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
-                        >
-                            <x-icon name="arrow-right" class="h-4 w-4" />
-                        </button>
-                    </div>
-                @endif
             </div>
         </div>
 
@@ -70,7 +47,19 @@
                 <span>{{ count($products) }} produk tersedia</span>
             </div>
 
-            <div data-kopontren-track class="kopontren-carousel mt-4 flex overflow-x-auto snap-x snap-mandatory gap-6 pb-4 scroll-smooth">
+            <div class="relative mt-4">
+                <button
+                    type="button"
+                    data-kopontren-prev
+                    aria-label="Geser produk Kopontren ke kiri"
+                    class="absolute left-2 top-1/2 z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-pine-200 bg-white/95 text-pine-950 opacity-0 pointer-events-none shadow-lg transition hover:bg-amber-400 md:-left-5"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19.5 12h-15M10.5 6l-6 6 6 6" />
+                    </svg>
+                </button>
+
+                <div data-kopontren-track class="kopontren-carousel flex overflow-x-auto snap-x snap-mandatory gap-6 pb-4 scroll-smooth">
                 @foreach ($products as $product)
                     <article class="group reveal flex w-[270px] shrink-0 snap-start flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-white/10 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-emerald-900/20 sm:w-[290px]">
                         <div class="relative flex aspect-[4/3] items-center justify-center overflow-hidden" style="background-image: linear-gradient(135deg, {{ $product['tint_from'] }}, {{ $product['tint_to'] }});">
@@ -122,6 +111,16 @@
                         </div>
                     </article>
                 @endforeach
+                </div>
+
+                <button
+                    type="button"
+                    data-kopontren-next
+                    aria-label="Geser produk Kopontren ke kanan"
+                    class="absolute right-2 top-1/2 z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-pine-200 bg-white/95 text-pine-950 shadow-lg transition hover:bg-amber-400 md:-right-5"
+                >
+                    <x-icon name="arrow-right" class="h-4 w-4" />
+                </button>
             </div>
         @endif
 

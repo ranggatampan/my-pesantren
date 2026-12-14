@@ -176,7 +176,16 @@
                         Geser pin atau klik langsung pada peta untuk menentukan lokasi Pondok Pesantren. Anda juga dapat mengetik koordinat secara manual dan peta akan menyesuaikan otomatis.
                     </p>
 
-                    <div id="admin-pondok-map" class="relative z-10 h-64 w-full overflow-hidden rounded-2xl border border-pine-200 bg-white"></div>
+                    <div class="relative overflow-hidden rounded-2xl border border-pine-200 bg-white">
+                        <button
+                            type="button"
+                            data-toggle-map-size
+                            class="absolute left-14 top-3 z-[400] inline-flex items-center gap-1.5 rounded-xl border border-pine-200 bg-white/95 px-3 py-1.5 text-xs font-semibold text-pine-950 shadow-md transition hover:bg-pine-50"
+                        >
+                            Perbesar Peta
+                        </button>
+                        <div id="admin-pondok-map" class="relative z-10 h-[380px] w-full bg-white transition-[height] duration-200"></div>
+                    </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <x-form-input

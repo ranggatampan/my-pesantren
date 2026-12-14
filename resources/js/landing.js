@@ -403,12 +403,36 @@ if (cartModal && configScript) {
         const initialLng = Number(lngInput?.value || pondokLng);
 
         if (!mapInstance) {
-            mapInstance = L.map(mapContainer, { zoomControl: true }).setView([initialLat, initialLng], 13);
+            mapInstance = L.map(mapContainer, { zoomControl: true, maxZoom: 20 }).setView([initialLat, initialLng], 15);
 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            const googleRoadmap = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                attribution: '&copy; Google Maps',
+                maxZoom: 20,
+            });
+
+            const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                attribution: '&copy; Google Satellite',
+                maxZoom: 20,
+            });
+
+            const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap',
                 maxZoom: 19,
-            }).addTo(mapInstance);
+            });
+
+            googleRoadmap.addTo(mapInstance);
+
+            L.control
+                .layers(
+                    {
+                        'Google Maps (Toko & Jalan)': googleRoadmap,
+                        'Satelit + Nama Jalan': googleHybrid,
+                        OpenStreetMap: osmLayer,
+                    },
+                    {},
+                    { position: 'topright' },
+                )
+                .addTo(mapInstance);
 
             L.circle([pondokLat, pondokLng], {
                 radius: Number(setting.max_radius_km || 15) * 1000,
@@ -729,9 +753,16 @@ if (kopontrenTrack && kopontrenPrev && kopontrenNext) {
 
     const syncCarouselButtons = () => {
         const maxScrollLeft = Math.max(0, kopontrenTrack.scrollWidth - kopontrenTrack.clientWidth);
+        const atStart = kopontrenTrack.scrollLeft <= 4;
+        const atEnd = kopontrenTrack.scrollLeft >= maxScrollLeft - 4;
 
-        kopontrenPrev.disabled = kopontrenTrack.scrollLeft <= 4;
-        kopontrenNext.disabled = kopontrenTrack.scrollLeft >= maxScrollLeft - 4;
+        kopontrenPrev.disabled = atStart;
+        kopontrenPrev.classList.toggle('opacity-0', atStart);
+        kopontrenPrev.classList.toggle('pointer-events-none', atStart);
+
+        kopontrenNext.disabled = atEnd;
+        kopontrenNext.classList.toggle('opacity-0', atEnd);
+        kopontrenNext.classList.toggle('pointer-events-none', atEnd);
     };
 
     kopontrenPrev.addEventListener('click', () => {

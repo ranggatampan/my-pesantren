@@ -2,6 +2,7 @@ import L from 'leaflet';
 
 const picker = document.querySelector('[data-pondok-picker]');
 const mapContainer = document.getElementById('admin-pondok-map');
+const toggleSizeBtn = document.querySelector('[data-toggle-map-size]');
 const latInput = document.querySelector('input[name="pondok_latitude"]');
 const lngInput = document.querySelector('input[name="pondok_longitude"]');
 const mapsLink = document.querySelector('[data-pondok-maps-link]');
@@ -9,6 +10,7 @@ const mapsLink = document.querySelector('[data-pondok-maps-link]');
 if (picker && mapContainer && latInput && lngInput) {
     let map = null;
     let marker = null;
+    let isExpanded = false;
 
     const pondokIcon = L.divIcon({
         className: 'kopontren-svg-pin',
@@ -52,12 +54,36 @@ if (picker && mapContainer && latInput && lngInput) {
         const initial = parseCoords() ?? [-6.9215, 106.927];
 
         if (!map) {
-            map = L.map(mapContainer, { zoomControl: true }).setView(initial, 14);
+            map = L.map(mapContainer, { zoomControl: true, maxZoom: 20 }).setView(initial, 16);
 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            const googleRoadmap = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                attribution: '&copy; Google Maps',
+                maxZoom: 20,
+            });
+
+            const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                attribution: '&copy; Google Satellite',
+                maxZoom: 20,
+            });
+
+            const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap',
                 maxZoom: 19,
-            }).addTo(map);
+            });
+
+            googleRoadmap.addTo(map);
+
+            L.control
+                .layers(
+                    {
+                        'Google Maps (Toko & Jalan)': googleRoadmap,
+                        'Satelit + Nama Jalan': googleHybrid,
+                        OpenStreetMap: osmLayer,
+                    },
+                    {},
+                    { position: 'topright' },
+                )
+                .addTo(map);
 
             marker = L.marker(initial, {
                 icon: pondokIcon,
@@ -95,6 +121,16 @@ if (picker && mapContainer && latInput && lngInput) {
             map.setView(coords, map.getZoom());
         }
     };
+
+    toggleSizeBtn?.addEventListener('click', () => {
+        isExpanded = !isExpanded;
+        mapContainer.style.height = isExpanded ? '560px' : '380px';
+        toggleSizeBtn.textContent = isExpanded ? 'Perkecil Peta' : 'Perbesar Peta';
+
+        window.setTimeout(() => {
+            map?.invalidateSize();
+        }, 220);
+    });
 
     latInput.addEventListener('input', syncMapFromInputs);
     lngInput.addEventListener('input', syncMapFromInputs);
