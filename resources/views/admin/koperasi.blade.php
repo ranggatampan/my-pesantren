@@ -51,135 +51,174 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
             <div>
                 <h2 id="promo-ongkir-heading" class="text-lg font-semibold tracking-tight text-pine-950">Pengaturan Promo Ongkir &amp; Radius Delivery</h2>
-                <p class="mt-1 text-sm text-pine-900/55">Atur mode promo ongkir sewaktu-waktu, batas jarak maksimal, dan titik koordinat Pondok Pesantren.</p>
+                <p class="mt-1 text-sm text-pine-900/55">Pilih skema ongkir yang diinginkan; kolom isian dan status promo akan menyesuaikan otomatis.</p>
             </div>
-            <span @class([
-                'badge',
-                'bg-pine-100 text-pine-800' => $setting->promo_aktif,
-                'bg-sand-100 text-sand-600' => ! $setting->promo_aktif,
-            ])>
-                {{ $setting->promo_aktif ? $promoModes[$setting->promo_mode] ?? 'Aktif' : 'Tarif Normal (Promo Nonaktif)' }}
+            <span
+                data-promo-status-badge
+                @class([
+                    'badge',
+                    'bg-pine-100 text-pine-800' => $setting->promo_aktif && $setting->promo_mode !== 'normal',
+                    'bg-sand-100 text-sand-600' => ! $setting->promo_aktif || $setting->promo_mode === 'normal',
+                ])
+            >
+                {{ ($setting->promo_aktif && $setting->promo_mode !== 'normal') ? ($promoModes[$setting->promo_mode] ?? 'Promo Aktif') : 'Tarif Normal' }}
             </span>
         </div>
 
-        <form method="POST" action="{{ route('admin.koperasi.pengaturan.update') }}" class="grid gap-5 px-6 py-6 sm:grid-cols-2 lg:grid-cols-4">
+        <form method="POST" action="{{ route('admin.koperasi.pengaturan.update') }}" class="space-y-5 px-6 py-6" data-promo-form>
             @csrf
             @method('PATCH')
 
-            <div>
-                <label for="promo_mode" class="mb-2 block text-sm font-semibold text-pine-900">Mode Promo Ongkir</label>
-                <select
-                    id="promo_mode"
-                    name="promo_mode"
-                    class="w-full rounded-xl border border-pine-200 bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
-                >
-                    @foreach ($promoModes as $modeKey => $modeLabel)
-                        <option value="{{ $modeKey }}" @selected(old('promo_mode', $setting->promo_mode) === $modeKey)>{{ $modeLabel }}</option>
-                    @endforeach
-                </select>
-                @error('promo_mode')
-                    <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
+            <input
+                type="hidden"
+                id="promo_aktif"
+                name="promo_aktif"
+                value="{{ old('promo_aktif', ($setting->promo_aktif && $setting->promo_mode !== 'normal') ? '1' : '0') }}"
+                data-promo-aktif-input
+            >
 
-            <div>
-                <label for="promo_aktif" class="mb-2 block text-sm font-semibold text-pine-900">Status Promo</label>
-                <select
-                    id="promo_aktif"
-                    name="promo_aktif"
-                    class="w-full rounded-xl border border-pine-200 bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
-                >
-                    <option value="1" @selected((string) old('promo_aktif', $setting->promo_aktif ? '1' : '0') === '1')>Aktif</option>
-                    <option value="0" @selected((string) old('promo_aktif', $setting->promo_aktif ? '1' : '0') === '0')>Nonaktif (Pakai Tarif Normal)</option>
-                </select>
-            </div>
+            <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label for="promo_mode" class="mb-2 block text-sm font-semibold text-pine-900">Mode Promo Ongkir</label>
+                    <select
+                        id="promo_mode"
+                        name="promo_mode"
+                        data-promo-mode-select
+                        class="w-full rounded-xl border border-pine-200 bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                    >
+                        @foreach ($promoModes as $modeKey => $modeLabel)
+                            <option value="{{ $modeKey }}" @selected(old('promo_mode', $setting->promo_mode) === $modeKey)>{{ $modeLabel }}</option>
+                        @endforeach
+                    </select>
+                    @error('promo_mode')
+                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
 
-            <x-form-input
-                name="tarif_normal"
-                label="Tarif Ongkir Normal (Rp)"
-                type="number"
-                min="0"
-                max="1000000"
-                step="500"
-                :value="$setting->tarif_normal"
-                required
-            />
-
-            <x-form-input
-                name="max_radius_km"
-                label="Batas Maks. Delivery (km)"
-                type="number"
-                min="0.5"
-                max="200"
-                step="0.5"
-                :value="$setting->max_radius_km"
-                required
-            />
-
-            <x-form-input
-                name="promo_radius_km"
-                label="Radius Gratis Ongkir (km)"
-                type="number"
-                min="0"
-                max="100"
-                step="0.5"
-                :value="$setting->promo_radius_km"
-                required
-            />
-
-            <x-form-input
-                name="promo_min_belanja"
-                label="Minimal Belanja Gratis (Rp)"
-                type="number"
-                min="0"
-                max="100000000"
-                step="1000"
-                :value="$setting->promo_min_belanja"
-                required
-            />
-
-            <x-form-input
-                name="tarif_flat_promo"
-                label="Tarif Flat Promo (Rp)"
-                type="number"
-                min="0"
-                max="1000000"
-                step="500"
-                :value="$setting->tarif_flat_promo"
-                required
-            />
-
-            <div class="grid grid-cols-2 gap-3">
                 <x-form-input
-                    name="pondok_latitude"
-                    label="Latitude Pondok"
+                    name="tarif_normal"
+                    label="Tarif Ongkir Normal (Rp)"
                     type="number"
-                    step="0.0000001"
-                    :value="$setting->pondok_latitude"
+                    min="0"
+                    max="1000000"
+                    step="500"
+                    :value="$setting->tarif_normal"
                     required
                 />
 
                 <x-form-input
-                    name="pondok_longitude"
-                    label="Longitude Pondok"
+                    name="max_radius_km"
+                    label="Batas Maks. Delivery (km)"
                     type="number"
-                    step="0.0000001"
-                    :value="$setting->pondok_longitude"
+                    min="0.5"
+                    max="200"
+                    step="0.5"
+                    :value="$setting->max_radius_km"
                     required
                 />
+
+                <div data-promo-param="gratis_radius" @class(['hidden' => old('promo_mode', $setting->promo_mode) !== 'gratis_radius'])>
+                    <x-form-input
+                        name="promo_radius_km"
+                        label="Radius Gratis Ongkir (km)"
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.5"
+                        :value="$setting->promo_radius_km"
+                        required
+                    />
+                </div>
+
+                <div data-promo-param="gratis_min_belanja" @class(['hidden' => old('promo_mode', $setting->promo_mode) !== 'gratis_min_belanja'])>
+                    <x-form-input
+                        name="promo_min_belanja"
+                        label="Minimal Belanja Gratis (Rp)"
+                        type="number"
+                        min="0"
+                        max="100000000"
+                        step="1000"
+                        :value="$setting->promo_min_belanja"
+                        required
+                    />
+                </div>
+
+                <div data-promo-param="flat_promo" @class(['hidden' => old('promo_mode', $setting->promo_mode) !== 'flat_promo'])>
+                    <x-form-input
+                        name="tarif_flat_promo"
+                        label="Tarif Flat Promo (Rp)"
+                        type="number"
+                        min="0"
+                        max="1000000"
+                        step="500"
+                        :value="$setting->tarif_flat_promo"
+                        required
+                    />
+                </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-pine-100 pt-4 sm:col-span-2 lg:col-span-4">
-                <a
-                    href="https://www.google.com/maps?q={{ $setting->pondok_latitude }},{{ $setting->pondok_longitude }}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-pine-700 hover:underline"
-                >
-                    <x-icon name="map-pin" class="h-4 w-4" />
-                    Cek titik pusat Pondok di Google Maps
-                </a>
+            <details
+                data-pondok-picker
+                @if ($errors->hasAny(['pondok_latitude', 'pondok_longitude'])) open @endif
+                class="group rounded-2xl border border-pine-100 bg-pine-50/40"
+            >
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-semibold text-pine-950 select-none">
+                    <span class="inline-flex items-center gap-2">
+                        <x-icon name="map-pin" class="h-4 w-4 text-pine-700" />
+                        Atur Lokasi Pondok di Peta
+                        <span class="text-xs font-normal text-pine-900/55">(Opsional — ubah titik pusat koordinat Pondok)</span>
+                    </span>
+                    <x-icon name="chevron-down" class="h-4 w-4 text-pine-700 transition group-open:rotate-180" />
+                </summary>
 
+                <div class="space-y-4 border-t border-pine-100 px-4 py-4">
+                    <p class="text-xs leading-relaxed text-pine-900/65">
+                        Geser pin atau klik langsung pada peta untuk menentukan lokasi Pondok Pesantren. Anda juga dapat mengetik koordinat secara manual dan peta akan menyesuaikan otomatis.
+                    </p>
+
+                    <div id="admin-pondok-map" class="relative z-10 h-64 w-full overflow-hidden rounded-2xl border border-pine-200 bg-white"></div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <x-form-input
+                            name="pondok_latitude"
+                            label="Latitude Pondok"
+                            type="number"
+                            step="0.0000001"
+                            :value="$setting->pondok_latitude"
+                            required
+                        />
+
+                        <x-form-input
+                            name="pondok_longitude"
+                            label="Longitude Pondok"
+                            type="number"
+                            step="0.0000001"
+                            :value="$setting->pondok_longitude"
+                            required
+                        />
+                    </div>
+
+                    <div>
+                        <a
+                            href="https://www.google.com/maps?q={{ $setting->pondok_latitude }},{{ $setting->pondok_longitude }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-pondok-maps-link
+                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-pine-700 hover:underline"
+                        >
+                            <x-icon name="arrow-up-right" class="h-3.5 w-3.5" />
+                            Lihat titik Pondok saat ini di Google Maps
+                        </a>
+                    </div>
+                </div>
+            </details>
+
+            <div class="flex items-start gap-3 rounded-2xl border border-pine-200/80 bg-pine-50/70 px-4 py-3.5 text-xs leading-relaxed text-pine-900" role="status" aria-live="polite">
+                <x-icon name="shield-check" class="mt-0.5 h-4 w-4 shrink-0 text-pine-700" />
+                <p data-promo-simulation class="font-medium"></p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-pine-100 pt-4">
                 <button type="submit" class="btn btn-primary">
                     Simpan Pengaturan Ongkir
                     <x-icon name="check" class="h-4 w-4" />
@@ -539,4 +578,88 @@
             </table>
         </div>
     </section>
+
+    @vite(['resources/js/app.js'])
+
+    <script>
+        (() => {
+            const promoForm = document.querySelector('[data-promo-form]');
+
+            if (!promoForm) {
+                return;
+            }
+
+            const modeSelect = promoForm.querySelector('[data-promo-mode-select]');
+            const promoAktifInput = promoForm.querySelector('[data-promo-aktif-input]');
+            const statusBadge = document.querySelector('[data-promo-status-badge]');
+            const simulationEl = promoForm.querySelector('[data-promo-simulation]');
+            const paramGroups = promoForm.querySelectorAll('[data-promo-param]');
+
+            const tarifNormalInput = promoForm.querySelector('input[name="tarif_normal"]');
+            const maxRadiusInput = promoForm.querySelector('input[name="max_radius_km"]');
+            const promoRadiusInput = promoForm.querySelector('input[name="promo_radius_km"]');
+            const minBelanjaInput = promoForm.querySelector('input[name="promo_min_belanja"]');
+            const flatPromoInput = promoForm.querySelector('input[name="tarif_flat_promo"]');
+
+            const formatRp = (value) => `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
+            const formatKm = (value) => {
+                const num = Number(value || 0);
+
+                return Number.isInteger(num) ? String(num) : String(num);
+            };
+
+            const modeLabels = {
+                normal: 'Tarif Normal',
+                gratis_radius: 'Gratis Ongkir Radius Dekat',
+                gratis_min_belanja: 'Gratis Ongkir Minimal Belanja',
+                flat_promo: 'Tarif Flat Promo',
+            };
+
+            const syncPromoUI = () => {
+                const mode = modeSelect?.value || 'normal';
+                const isPromoActive = mode !== 'normal';
+
+                if (promoAktifInput) {
+                    promoAktifInput.value = isPromoActive ? '1' : '0';
+                }
+
+                paramGroups.forEach((group) => {
+                    group.classList.toggle('hidden', group.dataset.promoParam !== mode);
+                });
+
+                if (statusBadge) {
+                    statusBadge.textContent = modeLabels[mode] || 'Tarif Normal';
+                    statusBadge.classList.toggle('bg-pine-100', isPromoActive);
+                    statusBadge.classList.toggle('text-pine-800', isPromoActive);
+                    statusBadge.classList.toggle('bg-sand-100', !isPromoActive);
+                    statusBadge.classList.toggle('text-sand-600', !isPromoActive);
+                }
+
+                if (simulationEl) {
+                    const tarifNormal = formatRp(tarifNormalInput?.value);
+                    const maxRadius = formatKm(maxRadiusInput?.value);
+                    const promoRadius = formatKm(promoRadiusInput?.value);
+                    const minBelanja = formatRp(minBelanjaInput?.value);
+                    const flatPromo = formatRp(flatPromoInput?.value);
+
+                    if (mode === 'gratis_radius') {
+                        simulationEl.textContent = `Simulasi: Belanja dalam radius ≤ ${promoRadius} km mendapat GRATIS ONGKIR. Jarak di atas ${promoRadius} km s/d ${maxRadius} km dikenakan ongkir ${tarifNormal}.`;
+                    } else if (mode === 'gratis_min_belanja') {
+                        simulationEl.textContent = `Simulasi: Belanja minimal ${minBelanja} mendapat GRATIS ONGKIR (maks. radius ${maxRadius} km). Di bawah minimal belanja dikenakan ongkir ${tarifNormal}.`;
+                    } else if (mode === 'flat_promo') {
+                        simulationEl.textContent = `Simulasi: Seluruh pengiriman Delivery dalam radius ≤ ${maxRadius} km dikenakan tarif flat promo ${flatPromo} (tarif normal ${tarifNormal}).`;
+                    } else {
+                        simulationEl.textContent = `Simulasi: Semua pengiriman Delivery (maks. radius ${maxRadius} km) dikenakan tarif normal ${tarifNormal}.`;
+                    }
+                }
+            };
+
+            [modeSelect, tarifNormalInput, maxRadiusInput, promoRadiusInput, minBelanjaInput, flatPromoInput].forEach((el) => {
+                el?.addEventListener('change', syncPromoUI);
+                el?.addEventListener('input', syncPromoUI);
+            });
+
+            syncPromoUI();
+        })();
+    </script>
 </x-layouts.dashboard>

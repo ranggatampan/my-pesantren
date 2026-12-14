@@ -169,6 +169,15 @@
         background-size: 24px 24px;
     }
 
+    .kopontren-carousel {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .kopontren-carousel::-webkit-scrollbar {
+        display: none;
+    }
+
     .reveal {
         opacity: 1;
     }

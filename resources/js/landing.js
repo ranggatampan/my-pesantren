@@ -716,6 +716,37 @@ if (cartModal && configScript) {
     }
 }
 
+const kopontrenTrack = document.querySelector('[data-kopontren-track]');
+const kopontrenPrev = document.querySelector('[data-kopontren-prev]');
+const kopontrenNext = document.querySelector('[data-kopontren-next]');
+
+if (kopontrenTrack && kopontrenPrev && kopontrenNext) {
+    const getScrollStep = () => {
+        const firstCard = kopontrenTrack.querySelector('article');
+
+        return firstCard ? firstCard.getBoundingClientRect().width + 24 : 314;
+    };
+
+    const syncCarouselButtons = () => {
+        const maxScrollLeft = Math.max(0, kopontrenTrack.scrollWidth - kopontrenTrack.clientWidth);
+
+        kopontrenPrev.disabled = kopontrenTrack.scrollLeft <= 4;
+        kopontrenNext.disabled = kopontrenTrack.scrollLeft >= maxScrollLeft - 4;
+    };
+
+    kopontrenPrev.addEventListener('click', () => {
+        kopontrenTrack.scrollBy({ left: -getScrollStep(), behavior: 'smooth' });
+    });
+
+    kopontrenNext.addEventListener('click', () => {
+        kopontrenTrack.scrollBy({ left: getScrollStep(), behavior: 'smooth' });
+    });
+
+    kopontrenTrack.addEventListener('scroll', syncCarouselButtons, { passive: true });
+    window.addEventListener('resize', syncCarouselButtons, { passive: true });
+    syncCarouselButtons();
+}
+
 const donateModal = document.querySelector('[data-donate-modal]');
 
 if (donateModal) {
