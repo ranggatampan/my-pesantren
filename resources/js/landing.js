@@ -778,6 +778,287 @@ if (kopontrenTrack && kopontrenPrev && kopontrenNext) {
     syncCarouselButtons();
 }
 
+const receiptModal = document.querySelector('[data-receipt-modal]');
+const trackModal = document.querySelector('[data-track-modal]');
+
+if (trackModal) {
+    const trackForm = trackModal.querySelector('[data-track-form]');
+    const trackUrl = trackModal.dataset.trackUrl;
+    const invoiceInput = trackModal.querySelector('input[name="kode_invoice"]');
+    const phoneInput = trackModal.querySelector('input[name="no_hp_pemesan"]');
+    const submitBtn = trackModal.querySelector('[data-track-submit]');
+    const errorEl = trackModal.querySelector('[data-track-error]');
+    const resultEl = trackModal.querySelector('[data-track-result]');
+    const invoiceOut = trackModal.querySelector('[data-track-invoice]');
+    const metaOut = trackModal.querySelector('[data-track-meta]');
+    const badgeOut = trackModal.querySelector('[data-track-status-badge]');
+    const noteBox = trackModal.querySelector('[data-track-note-box]');
+    const noteText = trackModal.querySelector('[data-track-note-text]');
+    const timelineOut = trackModal.querySelector('[data-track-timeline]');
+    const deliveryOut = trackModal.querySelector('[data-track-delivery-info]');
+    const itemsOut = trackModal.querySelector('[data-track-items]');
+    const subtotalOut = trackModal.querySelector('[data-track-subtotal]');
+    const promoOut = trackModal.querySelector('[data-track-promo]');
+    const ongkirOut = trackModal.querySelector('[data-track-ongkir]');
+    const totalOut = trackModal.querySelector('[data-track-total]');
+
+    const openTrackModal = () => {
+        trackModal.classList.remove('hidden');
+        trackModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        window.requestAnimationFrame(() => invoiceInput?.focus());
+    };
+
+    const closeTrackModal = () => {
+        trackModal.classList.add('hidden');
+        trackModal.classList.remove('flex');
+        document.body.style.overflow = '';
+    };
+
+    const formatTrackTime = (iso) => {
+        if (!iso) {
+            return '';
+        }
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) {
+            return '';
+        }
+
+        return date.toLocaleString('id-ID', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    };
+
+    const renderTrackingResult = (data) => {
+        if (invoiceOut) invoiceOut.textContent = data.kode_invoice;
+        if (metaOut) metaOut.textContent = `${data.nama_pemesan} (${data.tipe_pembeli_label}) · ${data.created_at_formatted}`;
+        if (badgeOut) {
+            badgeOut.textContent = data.status_label;
+            badgeOut.className = 'badge';
+            if (data.status_pengiriman === 'ditolak') {
+                badgeOut.classList.add('bg-red-100', 'text-red-700');
+            } else if (data.status_pengiriman === 'selesai') {
+                badgeOut.classList.add('bg-pine-100', 'text-pine-800');
+            } else {
+                badgeOut.classList.add('bg-sand-100', 'text-sand-600');
+            }
+        }
+
+        if (noteBox && noteText) {
+            if (data.catatan_admin) {
+                noteText.textContent = data.catatan_admin;
+                noteBox.classList.remove('hidden');
+            } else {
+                noteBox.classList.add('hidden');
+            }
+        }
+
+        if (timelineOut) {
+            timelineOut.replaceChildren();
+            (data.timeline || []).forEach((step) => {
+                const li = document.createElement('li');
+                li.className = 'flex items-start gap-3 rounded-xl border px-3.5 py-2.5 text-xs';
+                if (step.rejected) {
+                    li.classList.add('border-red-200', 'bg-red-50/70');
+                } else if (step.current) {
+                    li.classList.add('border-pine-500', 'bg-pine-50');
+                } else if (step.completed) {
+                    li.classList.add('border-pine-200', 'bg-white');
+                } else {
+                    li.classList.add('border-pine-100', 'bg-pine-50/30', 'opacity-60');
+                }
+
+                const dot = document.createElement('span');
+                dot.className = 'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold';
+                if (step.rejected) {
+                    dot.classList.add('bg-red-600', 'text-white');
+                    dot.textContent = '!';
+                } else if (step.completed) {
+                    dot.classList.add('bg-pine-700', 'text-white');
+                    dot.textContent = '✓';
+                } else {
+                    dot.classList.add('border', 'border-pine-300', 'bg-white', 'text-pine-500');
+                    dot.textContent = '•';
+                }
+
+                const body = document.createElement('div');
+                body.className = 'min-w-0 flex-1';
+
+                const labelEl = document.createElement('p');
+                labelEl.className = 'font-semibold text-pine-950';
+                labelEl.textContent = step.label;
+                body.appendChild(labelEl);
+
+                const timeText = formatTrackTime(step.timestamp);
+                if (timeText) {
+                    const timeEl = document.createElement('p');
+                    timeEl.className = 'mt-0.5 text-[11px] text-pine-900/50';
+                    timeEl.textContent = timeText;
+                    body.appendChild(timeEl);
+                }
+
+                if (step.catatan) {
+                    const noteEl = document.createElement('p');
+                    noteEl.className = 'mt-1 text-[11px] text-pine-900/70';
+                    noteEl.textContent = step.catatan;
+                    body.appendChild(noteEl);
+                }
+
+                li.append(dot, body);
+                timelineOut.appendChild(li);
+            });
+        }
+
+        if (deliveryOut) {
+            const parts = [`Pengambilan: ${data.pengambilan_label}`];
+            if (data.jarak_km !== null && data.jarak_km !== undefined) {
+                parts.push(`Jarak: ${Number(data.jarak_km).toFixed(2)} km`);
+            }
+            if (data.nama_santri_tujuan) {
+                parts.push(`Santri: ${data.nama_santri_tujuan}`);
+            }
+            if (data.alamat_pengiriman) {
+                parts.push(`Alamat: ${data.alamat_pengiriman}`);
+            }
+            deliveryOut.textContent = parts.join(' · ');
+        }
+
+        if (itemsOut) {
+            itemsOut.replaceChildren();
+            (data.items || []).forEach((item) => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between gap-3 text-pine-950';
+                const left = document.createElement('span');
+                left.textContent = `${item.nama} x${item.jumlah}`;
+                const right = document.createElement('span');
+                right.className = 'font-semibold';
+                right.textContent = formatRupiah(item.subtotal);
+                li.append(left, right);
+                itemsOut.appendChild(li);
+            });
+        }
+
+        if (subtotalOut) subtotalOut.textContent = formatRupiah(data.subtotal);
+        if (promoOut) promoOut.textContent = data.promo_ongkir_label ? `(${data.promo_ongkir_label})` : '';
+        if (ongkirOut) ongkirOut.textContent = formatRupiah(data.ongkir);
+        if (totalOut) totalOut.textContent = formatRupiah(data.total_harga);
+
+        errorEl?.classList.add('hidden');
+        resultEl?.classList.remove('hidden');
+    };
+
+    const runTrackingLookup = async () => {
+        if (!trackUrl || !invoiceInput || !phoneInput) {
+            return;
+        }
+
+        const params = new URLSearchParams({
+            kode_invoice: invoiceInput.value.trim(),
+            no_hp_pemesan: phoneInput.value.trim(),
+        });
+
+        if (submitBtn) submitBtn.disabled = true;
+        errorEl?.classList.add('hidden');
+
+        try {
+            const response = await fetch(`${trackUrl}?${params.toString()}`, {
+                headers: { Accept: 'application/json' },
+            });
+            const payload = await response.json();
+
+            if (!response.ok) {
+                resultEl?.classList.add('hidden');
+                if (errorEl) {
+                    errorEl.textContent = payload.message || 'Pesanan tidak ditemukan.';
+                    errorEl.classList.remove('hidden');
+                }
+
+                return;
+            }
+
+            renderTrackingResult(payload);
+        } catch (error) {
+            resultEl?.classList.add('hidden');
+            if (errorEl) {
+                errorEl.textContent = 'Gagal memeriksa status pesanan. Silakan coba lagi.';
+                errorEl.classList.remove('hidden');
+            }
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
+        }
+    };
+
+    document.querySelectorAll('[data-track-open]').forEach((button) => {
+        button.addEventListener('click', openTrackModal);
+    });
+
+    trackModal.querySelectorAll('[data-track-close]').forEach((el) => {
+        el.addEventListener('click', closeTrackModal);
+    });
+
+    trackForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        runTrackingLookup();
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !trackModal.classList.contains('hidden')) {
+            event.preventDefault();
+            closeTrackModal();
+        }
+    });
+
+    window.kopontrenOpenTracking = (invoice, phone) => {
+        if (invoiceInput && invoice) invoiceInput.value = invoice;
+        if (phoneInput && phone) phoneInput.value = phone;
+        openTrackModal();
+        if (invoice && phone) {
+            runTrackingLookup();
+        }
+    };
+}
+
+if (receiptModal) {
+    const openReceiptModal = () => {
+        receiptModal.classList.remove('hidden');
+        receiptModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+    };
+
+    const closeReceiptModal = () => {
+        receiptModal.classList.add('hidden');
+        receiptModal.classList.remove('flex');
+        document.body.style.overflow = '';
+    };
+
+    receiptModal.querySelectorAll('[data-receipt-close]').forEach((el) => {
+        el.addEventListener('click', closeReceiptModal);
+    });
+
+    receiptModal.querySelector('[data-track-receipt]')?.addEventListener('click', (event) => {
+        const btn = event.currentTarget;
+        const invoice = btn.dataset.invoice || '';
+        const phone = btn.dataset.phone || '';
+        closeReceiptModal();
+        window.kopontrenOpenTracking?.(invoice, phone);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !receiptModal.classList.contains('hidden')) {
+            event.preventDefault();
+            closeReceiptModal();
+        }
+    });
+
+    if (receiptModal.dataset.openOnLoad === 'true') {
+        openReceiptModal();
+    }
+}
+
 const donateModal = document.querySelector('[data-donate-modal]');
 
 if (donateModal) {

@@ -524,52 +524,98 @@
                                 ])>
                                     {{ $order->status->label() }}
                                 </span>
+                                <p class="mt-1 text-[11px] font-semibold text-pine-900/70">{{ $order->shippingStatusLabel() }}</p>
+                                @if ($order->catatan_admin)
+                                    <p class="mt-1 max-w-[180px] text-[11px] italic text-red-700/80">"{{ $order->catatan_admin }}"</p>
+                                @endif
                             </td>
                             <td class="px-6 py-4 align-top">
-                                @if ($order->status->value === 'pending')
-                                    <div class="flex flex-wrap items-center justify-end gap-1.5">
-                                        <form method="POST" action="{{ route('admin.koperasi.pesanan.status', $order) }}">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="status" value="diproses">
-                                            <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
-                                                <x-icon name="check" class="h-3.5 w-3.5" />
-                                                Setujui
-                                            </button>
-                                        </form>
+                                <div class="flex flex-col items-end gap-2">
+                                    @if ($order->status->value === 'pending')
+                                        <div class="flex flex-wrap items-center justify-end gap-1.5">
+                                            <form method="POST" action="{{ route('admin.koperasi.pesanan.status', $order) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="status" value="diproses">
+                                                <input type="hidden" name="status_pengiriman" value="disiapkan">
+                                                <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
+                                                    <x-icon name="check" class="h-3.5 w-3.5" />
+                                                    Setujui
+                                                </button>
+                                            </form>
 
-                                        <form method="POST" action="{{ route('admin.koperasi.pesanan.status', $order) }}" onsubmit="return confirm('Tolak atau batalkan pesanan ini?')">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="status" value="dibatalkan">
-                                            <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700">
+                                            <button
+                                                type="button"
+                                                data-reject-trigger
+                                                data-reject-action="{{ route('admin.koperasi.pesanan.status', $order) }}"
+                                                data-reject-invoice="{{ $order->kodePesanan() }}"
+                                                data-reject-title="Tolak Pesanan"
+                                                class="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700"
+                                            >
                                                 <x-icon name="close" class="h-3.5 w-3.5" />
                                                 Tolak
                                             </button>
-                                        </form>
-                                    </div>
-                                @elseif ($order->status->value === 'diproses')
-                                    <form method="POST" action="{{ route('admin.koperasi.pesanan.status', $order) }}" class="flex items-center justify-end gap-1.5">
-                                        @csrf
-                                        @method('PATCH')
+                                        </div>
+                                    @elseif ($order->status->value === 'diproses')
+                                        @php($shippingStage = $order->effectiveShippingStatus())
+                                        <div class="flex flex-wrap items-center justify-end gap-1.5">
+                                            @if ($shippingStage === 'disiapkan')
+                                                @php($nextStep = \App\Models\Order::expectedStepForPickup($order->metode_pengambilan))
+                                                @php($nextLabel = match ($nextStep) {
+                                                    'dalam_pengantaran' => 'Kirim Kurir ke Alamat',
+                                                    'diantar_asrama' => 'Antar ke Asrama',
+                                                    default => 'Siap Diambil di Pondok',
+                                                })
+                                                <form method="POST" action="{{ route('admin.koperasi.pesanan.status', $order) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="status" value="diproses">
+                                                    <input type="hidden" name="status_pengiriman" value="{{ $nextStep }}">
+                                                    <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
+                                                        <x-icon name="arrow-right" class="h-3.5 w-3.5" />
+                                                        {{ $nextLabel }}
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <form method="POST" action="{{ route('admin.koperasi.pesanan.status', $order) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="status" value="selesai">
+                                                    <input type="hidden" name="status_pengiriman" value="selesai">
+                                                    <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-pine-900 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
+                                                        <x-icon name="check" class="h-3.5 w-3.5" />
+                                                        Tandai Selesai
+                                                    </button>
+                                                </form>
+                                            @endif
 
-                                        <select
-                                            name="status"
-                                            aria-label="Status baru untuk {{ $order->kodePesanan() }}"
-                                            class="rounded-xl border border-pine-200 bg-white px-2.5 py-1.5 text-xs text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                                            <button
+                                                type="button"
+                                                data-reject-trigger
+                                                data-reject-action="{{ route('admin.koperasi.pesanan.status', $order) }}"
+                                                data-reject-invoice="{{ $order->kodePesanan() }}"
+                                                data-reject-title="Batalkan Pesanan"
+                                                class="inline-flex items-center gap-1 rounded-full border border-red-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-50"
+                                            >
+                                                Batalkan
+                                            </button>
+                                        </div>
+                                    @else
+                                        <p class="text-[11px] font-semibold text-pine-900/40">Final</p>
+                                    @endif
+
+                                    @if ($order->whatsappNotifyUrl())
+                                        <a
+                                            href="{{ $order->whatsappNotifyUrl() }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-3 py-1 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
                                         >
-                                            <option value="selesai">Selesai</option>
-                                            <option value="dibatalkan">Batalkan</option>
-                                        </select>
-
-                                        <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
-                                            <x-icon name="check" class="h-3.5 w-3.5" />
-                                            Simpan
-                                        </button>
-                                    </form>
-                                @else
-                                    <p class="text-right text-[11px] font-semibold text-pine-900/40">Final</p>
-                                @endif
+                                            <x-icon name="phone" class="h-3 w-3 text-pine-700" />
+                                            Kabari via WhatsApp
+                                        </a>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -587,6 +633,58 @@
             </table>
         </div>
     </section>
+
+    <div
+        id="admin-reject-order-modal"
+        class="fixed inset-0 z-[80] hidden items-center justify-center p-4"
+        data-reject-modal
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reject-modal-title"
+    >
+        <div class="absolute inset-0 bg-pine-950/60 backdrop-blur-sm" data-reject-close aria-hidden="true"></div>
+        <div class="relative z-10 w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="eyebrow">Konfirmasi Penolakan</p>
+                    <h3 id="reject-modal-title" data-reject-heading class="mt-2 text-lg font-semibold text-pine-950">Tolak Pesanan</h3>
+                    <p class="mt-1 text-xs text-pine-900/60">Invoice: <span data-reject-invoice-label class="font-mono font-semibold text-pine-950"></span></p>
+                </div>
+                <button type="button" data-reject-close class="grid h-9 w-9 place-items-center rounded-full border border-pine-100 text-pine-700 hover:bg-pine-50" aria-label="Tutup">
+                    <x-icon name="close" class="h-4 w-4" />
+                </button>
+            </div>
+
+            <form method="POST" action="" data-reject-form class="mt-4 space-y-4">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="status" value="dibatalkan">
+                <input type="hidden" name="status_pengiriman" value="ditolak">
+
+                <div>
+                    <label for="reject_catatan_admin" class="mb-1.5 block text-xs font-semibold text-pine-900">Alasan Penolakan / Pembatalan</label>
+                    <textarea
+                        id="reject_catatan_admin"
+                        name="catatan_admin"
+                        rows="3"
+                        maxlength="500"
+                        required
+                        placeholder="Contoh: Bukti transfer belum sesuai nominal atau stok produk baru saja habis."
+                        class="w-full rounded-xl border border-pine-200 bg-white px-3.5 py-2.5 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                    ></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" data-reject-close class="rounded-full border border-pine-200 bg-white px-4 py-2 text-xs font-semibold text-pine-800 hover:bg-pine-50">
+                        Batal
+                    </button>
+                    <button type="submit" class="rounded-full bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700">
+                        Konfirmasi Tolak
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     @vite(['resources/js/app.js'])
 
@@ -669,6 +767,37 @@
             });
 
             syncPromoUI();
+
+            const rejectModal = document.querySelector('[data-reject-modal]');
+
+            if (rejectModal) {
+                const rejectForm = rejectModal.querySelector('[data-reject-form]');
+                const rejectHeading = rejectModal.querySelector('[data-reject-heading]');
+                const rejectInvoiceLabel = rejectModal.querySelector('[data-reject-invoice-label]');
+                const rejectReasonInput = rejectModal.querySelector('textarea[name="catatan_admin"]');
+
+                const closeRejectModal = () => {
+                    rejectModal.classList.add('hidden');
+                    rejectModal.classList.remove('flex');
+                };
+
+                document.querySelectorAll('[data-reject-trigger]').forEach((button) => {
+                    button.addEventListener('click', () => {
+                        if (rejectForm) rejectForm.action = button.dataset.rejectAction || '';
+                        if (rejectHeading) rejectHeading.textContent = button.dataset.rejectTitle || 'Tolak Pesanan';
+                        if (rejectInvoiceLabel) rejectInvoiceLabel.textContent = button.dataset.rejectInvoice || '';
+                        if (rejectReasonInput) rejectReasonInput.value = '';
+
+                        rejectModal.classList.remove('hidden');
+                        rejectModal.classList.add('flex');
+                        window.requestAnimationFrame(() => rejectReasonInput?.focus());
+                    });
+                });
+
+                rejectModal.querySelectorAll('[data-reject-close]').forEach((el) => {
+                    el.addEventListener('click', closeRejectModal);
+                });
+            }
         })();
     </script>
 </x-layouts.dashboard>
