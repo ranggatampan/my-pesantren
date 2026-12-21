@@ -236,99 +236,141 @@
         </form>
     </section>
 
+    @php
+        $isCreateError = $errors->any() && old('_form') === 'create_product';
+        $isEditError = $errors->any() && old('_form') === 'edit_product';
+        $editTargetId = $isEditError ? (int) old('edit_product_id') : ($editing?->id ?? 0);
+        $editActionUrl = $editTargetId > 0 ? route('admin.koperasi.update', $editTargetId) : '';
+        $shouldOpenEditModal = $isEditError || $editing !== null;
+    @endphp
+
     <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="produk-form-heading">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
             <div>
                 <h2 id="produk-form-heading" class="text-lg font-semibold tracking-tight text-pine-950">
-                    {{ $editing ? 'Edit produk' : 'Tambah produk' }}
+                    Tambah produk
                 </h2>
                 <p class="mt-1 text-sm text-pine-900/55">
-                    {{ $editing ? 'Perbarui data "'.$editing->nama_produk.'".' : 'Produk baru langsung tampil di katalog wali santri bila aktif dan stoknya tersedia.' }}
+                    Produk baru langsung tampil di katalog wali santri dan landing page bila aktif dan stoknya tersedia.
                 </p>
             </div>
-
-            @if ($editing)
-                <a href="{{ route('admin.koperasi.index') }}" class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-700 transition hover:border-pine-300 hover:bg-pine-50">
-                    <x-icon name="close" class="h-3.5 w-3.5" />
-                    Batalkan edit
-                </a>
-            @endif
         </div>
 
         <form
             method="POST"
-            action="{{ $editing ? route('admin.koperasi.update', $editing) : route('admin.koperasi.store') }}"
+            action="{{ route('admin.koperasi.store') }}"
             class="grid gap-5 px-6 py-6 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto] xl:items-end"
         >
             @csrf
-            @if ($editing)
-                @method('PATCH')
-            @endif
+            <input type="hidden" name="_form" value="create_product">
 
-            <x-form-input
-                name="nama_produk"
-                label="Nama produk"
-                placeholder="Contoh: Beras Premium 5 kg"
-                :value="$editing?->nama_produk"
-                required
-            />
+            <div>
+                <label for="create_nama_produk" class="mb-2 block text-sm font-semibold text-pine-900">Nama produk</label>
+                <input
+                    id="create_nama_produk"
+                    name="nama_produk"
+                    type="text"
+                    value="{{ $isCreateError ? old('nama_produk') : '' }}"
+                    placeholder="Contoh: Beras Premium 5 kg"
+                    required
+                    @class([
+                        'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
+                        'border-red-300' => $isCreateError && $errors->has('nama_produk'),
+                        'border-pine-200' => ! ($isCreateError && $errors->has('nama_produk')),
+                    ])
+                >
+                @if ($isCreateError)
+                    @error('nama_produk')
+                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                @endif
+            </div>
 
-            <x-form-input
-                name="harga"
-                label="Harga (Rp)"
-                type="number"
-                min="500"
-                max="10000000"
-                step="500"
-                inputmode="numeric"
-                placeholder="Contoh: 72000"
-                :value="$editing?->harga"
-                required
-            />
+            <div>
+                <label for="create_harga" class="mb-2 block text-sm font-semibold text-pine-900">Harga (Rp)</label>
+                <input
+                    id="create_harga"
+                    name="harga"
+                    type="number"
+                    min="500"
+                    max="10000000"
+                    step="500"
+                    inputmode="numeric"
+                    value="{{ $isCreateError ? old('harga') : '' }}"
+                    placeholder="Contoh: 72000"
+                    required
+                    @class([
+                        'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
+                        'border-red-300' => $isCreateError && $errors->has('harga'),
+                        'border-pine-200' => ! ($isCreateError && $errors->has('harga')),
+                    ])
+                >
+                @if ($isCreateError)
+                    @error('harga')
+                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                @endif
+            </div>
 
-            <x-form-input
-                name="stok"
-                label="Stok"
-                type="number"
-                min="0"
-                max="100000"
-                inputmode="numeric"
-                placeholder="Contoh: 20"
-                :value="$editing?->stok"
-                required
-            />
+            <div>
+                <label for="create_stok" class="mb-2 block text-sm font-semibold text-pine-900">Stok</label>
+                <input
+                    id="create_stok"
+                    name="stok"
+                    type="number"
+                    min="0"
+                    max="100000"
+                    inputmode="numeric"
+                    value="{{ $isCreateError ? old('stok') : '' }}"
+                    placeholder="Contoh: 20"
+                    required
+                    @class([
+                        'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
+                        'border-red-300' => $isCreateError && $errors->has('stok'),
+                        'border-pine-200' => ! ($isCreateError && $errors->has('stok')),
+                    ])
+                >
+                @if ($isCreateError)
+                    @error('stok')
+                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                @endif
+            </div>
 
             <button type="submit" class="btn btn-primary w-full xl:w-auto">
-                {{ $editing ? 'Simpan perubahan' : 'Tambah produk' }}
-                <x-icon :name="$editing ? 'check' : 'plus'" class="h-4 w-4" />
+                Tambah produk
+                <x-icon name="plus" class="h-4 w-4" />
             </button>
 
             <div class="sm:col-span-2 xl:col-span-3">
-                <label for="deskripsi" class="mb-2 block text-sm font-semibold text-pine-900">Deskripsi</label>
+                <label for="create_deskripsi" class="mb-2 block text-sm font-semibold text-pine-900">Deskripsi</label>
                 <textarea
-                    id="deskripsi"
+                    id="create_deskripsi"
                     name="deskripsi"
                     rows="2"
                     maxlength="1000"
                     placeholder="Keterangan singkat produk (opsional)"
                     @class([
                         'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                        'border-red-300' => $errors->has('deskripsi'),
-                        'border-pine-200' => ! $errors->has('deskripsi'),
+                        'border-red-300' => $isCreateError && $errors->has('deskripsi'),
+                        'border-pine-200' => ! ($isCreateError && $errors->has('deskripsi')),
                     ])
-                >{{ old('deskripsi', $editing?->deskripsi) }}</textarea>
-                @error('deskripsi')
-                    <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                @enderror
+                >{{ $isCreateError ? old('deskripsi') : '' }}</textarea>
+                @if ($isCreateError)
+                    @error('deskripsi')
+                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                @endif
             </div>
 
             <label class="flex items-center gap-2 text-sm font-medium text-pine-900/70 sm:col-span-2 xl:col-span-1 xl:pb-2">
                 <input type="hidden" name="is_active" value="0">
                 <input
+                    id="create_is_active"
                     type="checkbox"
                     name="is_active"
                     value="1"
-                    @checked(old('is_active', $editing?->is_active ?? true))
+                    @checked($isCreateError ? (bool) old('is_active') : true)
                     class="h-4 w-4 rounded border-pine-300 text-pine-700 focus:ring-pine-500"
                 >
                 Produk aktif
@@ -386,20 +428,50 @@
                             </td>
                             <td class="px-6 py-4">
                                 <div class="flex flex-wrap items-center justify-end gap-1.5">
-                                    <a href="{{ route('admin.koperasi.index', ['edit' => $product->id]) }}" class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-700 transition hover:border-pine-300 hover:bg-pine-50">
+                                    <button
+                                        type="button"
+                                        data-edit-product-trigger
+                                        data-product-id="{{ $product->id }}"
+                                        data-product-action="{{ route('admin.koperasi.update', $product) }}"
+                                        data-product-name="{{ $product->nama_produk }}"
+                                        data-product-harga="{{ $product->harga }}"
+                                        data-product-stok="{{ $product->stok }}"
+                                        data-product-deskripsi="{{ $product->deskripsi ?? '' }}"
+                                        data-product-active="{{ $product->is_active ? '1' : '0' }}"
+                                        class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-700 transition hover:border-pine-300 hover:bg-pine-50"
+                                    >
                                         <x-icon name="pencil" class="h-3.5 w-3.5" />
                                         Edit
-                                    </a>
+                                    </button>
 
-                                    <form method="POST" action="{{ route('admin.koperasi.destroy', $product) }}" onsubmit="return confirm('{{ $product->orderItems_count > 0 ? 'Produk memiliki riwayat pesanan dan akan dinonaktifkan. Lanjutkan?' : 'Hapus produk ini dari katalog?' }}')">
+                                    <form method="POST" action="{{ route('admin.koperasi.toggle', $product) }}">
                                         @csrf
-                                        @method('DELETE')
+                                        @method('PATCH')
 
-                                        <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700">
-                                            <x-icon :name="$product->orderItems_count > 0 ? 'close' : 'trash'" class="h-3.5 w-3.5" />
-                                            {{ $product->orderItems_count > 0 ? 'Nonaktifkan' : 'Hapus' }}
+                                        <button
+                                            type="submit"
+                                            @class([
+                                                'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold transition',
+                                                'border border-pine-200 bg-pine-50 text-pine-800 hover:bg-pine-100' => ! $product->is_active,
+                                                'border border-sand-200 bg-sand-100 text-sand-700 hover:bg-sand-200/70' => $product->is_active,
+                                            ])
+                                        >
+                                            <x-icon :name="$product->is_active ? 'close' : 'check'" class="h-3.5 w-3.5" />
+                                            {{ $product->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                         </button>
                                     </form>
+
+                                    @if ($product->orderItems_count === 0)
+                                        <form method="POST" action="{{ route('admin.koperasi.destroy', $product) }}" onsubmit="return confirm('Hapus produk ini dari katalog?')">
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700">
+                                                <x-icon name="trash" class="h-3.5 w-3.5" />
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -635,6 +707,137 @@
     </section>
 
     <div
+        id="admin-edit-product-modal"
+        class="fixed inset-0 z-[80] hidden items-center justify-center p-4"
+        data-edit-product-modal
+        data-edit-open-on-load="{{ $shouldOpenEditModal ? 'true' : 'false' }}"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-product-modal-title"
+    >
+        <div class="absolute inset-0 bg-pine-950/60 backdrop-blur-sm" data-edit-product-close aria-hidden="true"></div>
+        <div class="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-3 border-b border-pine-100 pb-4">
+                <div>
+                    <p class="eyebrow">Manajemen Katalog</p>
+                    <h3 id="edit-product-modal-title" class="mt-2 text-lg font-semibold text-pine-950">Edit Produk Kopontren</h3>
+                    <p class="mt-0.5 text-xs text-pine-900/60">Perbarui nama, harga, stok, deskripsi, atau status aktif produk.</p>
+                </div>
+                <button type="button" data-edit-product-close class="grid h-9 w-9 place-items-center rounded-full border border-pine-100 text-pine-700 hover:bg-pine-50" aria-label="Tutup modal edit produk">
+                    <x-icon name="close" class="h-4 w-4" />
+                </button>
+            </div>
+
+            <form method="POST" action="{{ $editActionUrl }}" data-edit-product-form class="mt-5 space-y-4">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="_form" value="edit_product">
+                <input type="hidden" name="edit_product_id" value="{{ $editTargetId ?: '' }}" data-edit-product-id>
+
+                <div>
+                    <label for="edit_nama_produk" class="mb-1.5 block text-sm font-semibold text-pine-900">Nama produk</label>
+                    <input
+                        id="edit_nama_produk"
+                        name="nama_produk"
+                        type="text"
+                        value="{{ $isEditError ? old('nama_produk') : ($editing?->nama_produk ?? '') }}"
+                        required
+                        class="w-full rounded-xl border border-pine-200 bg-white px-4 py-2.5 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                    >
+                    @if ($isEditError)
+                        @error('nama_produk')
+                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
+                    @endif
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="edit_harga" class="mb-1.5 block text-sm font-semibold text-pine-900">Harga (Rp)</label>
+                        <input
+                            id="edit_harga"
+                            name="harga"
+                            type="number"
+                            min="500"
+                            max="10000000"
+                            step="500"
+                            inputmode="numeric"
+                            value="{{ $isEditError ? old('harga') : ($editing?->harga ?? '') }}"
+                            required
+                            class="w-full rounded-xl border border-pine-200 bg-white px-4 py-2.5 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                        >
+                        @if ($isEditError)
+                            @error('harga')
+                                <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                            @enderror
+                        @endif
+                    </div>
+
+                    <div>
+                        <label for="edit_stok" class="mb-1.5 block text-sm font-semibold text-pine-900">Stok</label>
+                        <input
+                            id="edit_stok"
+                            name="stok"
+                            type="number"
+                            min="0"
+                            max="100000"
+                            inputmode="numeric"
+                            value="{{ $isEditError ? old('stok') : ($editing?->stok ?? '') }}"
+                            required
+                            class="w-full rounded-xl border border-pine-200 bg-white px-4 py-2.5 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                        >
+                        @if ($isEditError)
+                            @error('stok')
+                                <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                            @enderror
+                        @endif
+                    </div>
+                </div>
+
+                <div>
+                    <label for="edit_deskripsi" class="mb-1.5 block text-sm font-semibold text-pine-900">Deskripsi</label>
+                    <textarea
+                        id="edit_deskripsi"
+                        name="deskripsi"
+                        rows="3"
+                        maxlength="1000"
+                        placeholder="Keterangan singkat produk (opsional)"
+                        class="w-full rounded-xl border border-pine-200 bg-white px-4 py-2.5 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                    >{{ $isEditError ? old('deskripsi') : ($editing?->deskripsi ?? '') }}</textarea>
+                    @if ($isEditError)
+                        @error('deskripsi')
+                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
+                    @endif
+                </div>
+
+                <label class="flex items-center gap-2 text-sm font-medium text-pine-900/80">
+                    <input type="hidden" name="is_active" value="0">
+                    <input
+                        id="edit_is_active"
+                        type="checkbox"
+                        name="is_active"
+                        value="1"
+                        @checked($isEditError ? (bool) old('is_active') : ($editing?->is_active ?? false))
+                        class="h-4 w-4 rounded border-pine-300 text-pine-700 focus:ring-pine-500"
+                    >
+                    Produk aktif (tampil di katalog pembeli)
+                </label>
+
+                <div class="flex items-center justify-end gap-2 border-t border-pine-100 pt-4">
+                    <button type="button" data-edit-product-close class="rounded-full border border-pine-200 bg-white px-4 py-2 text-xs font-semibold text-pine-800 hover:bg-pine-50">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Simpan perubahan
+                        <x-icon name="check" class="h-4 w-4" />
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div
         id="admin-reject-order-modal"
         class="fixed inset-0 z-[80] hidden items-center justify-center p-4"
         data-reject-modal
@@ -797,6 +1000,60 @@
                 rejectModal.querySelectorAll('[data-reject-close]').forEach((el) => {
                     el.addEventListener('click', closeRejectModal);
                 });
+            }
+
+            const editProductModal = document.querySelector('[data-edit-product-modal]');
+
+            if (editProductModal) {
+                const editForm = editProductModal.querySelector('[data-edit-product-form]');
+                const editIdInput = editProductModal.querySelector('[data-edit-product-id]');
+                const editNamaInput = editProductModal.querySelector('#edit_nama_produk');
+                const editHargaInput = editProductModal.querySelector('#edit_harga');
+                const editStokInput = editProductModal.querySelector('#edit_stok');
+                const editDeskripsiInput = editProductModal.querySelector('#edit_deskripsi');
+                const editActiveInput = editProductModal.querySelector('#edit_is_active');
+
+                const openEditProductModal = () => {
+                    editProductModal.classList.remove('hidden');
+                    editProductModal.classList.add('flex');
+                    document.body.style.overflow = 'hidden';
+                    window.requestAnimationFrame(() => editNamaInput?.focus());
+                };
+
+                const closeEditProductModal = () => {
+                    editProductModal.classList.add('hidden');
+                    editProductModal.classList.remove('flex');
+                    document.body.style.overflow = '';
+                };
+
+                document.querySelectorAll('[data-edit-product-trigger]').forEach((button) => {
+                    button.addEventListener('click', () => {
+                        if (editForm) editForm.action = button.dataset.productAction || '';
+                        if (editIdInput) editIdInput.value = button.dataset.productId || '';
+                        if (editNamaInput) editNamaInput.value = button.dataset.productName || '';
+                        if (editHargaInput) editHargaInput.value = button.dataset.productHarga || '';
+                        if (editStokInput) editStokInput.value = button.dataset.productStok || '';
+                        if (editDeskripsiInput) editDeskripsiInput.value = button.dataset.productDeskripsi || '';
+                        if (editActiveInput) editActiveInput.checked = button.dataset.productActive === '1';
+
+                        openEditProductModal();
+                    });
+                });
+
+                editProductModal.querySelectorAll('[data-edit-product-close]').forEach((el) => {
+                    el.addEventListener('click', closeEditProductModal);
+                });
+
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && !editProductModal.classList.contains('hidden')) {
+                        event.preventDefault();
+                        closeEditProductModal();
+                    }
+                });
+
+                if (editProductModal.dataset.editOpenOnLoad === 'true') {
+                    openEditProductModal();
+                }
             }
         })();
     </script>

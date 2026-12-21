@@ -32,6 +32,17 @@ class ProdukController extends Controller
         return back()->with('success', "Produk \"{$product->nama_produk}\" berhasil diperbarui.");
     }
 
+    public function toggleStatus(Product $product): RedirectResponse
+    {
+        $product->update([
+            'is_active' => ! $product->is_active,
+        ]);
+
+        $statusLabel = $product->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Produk \"{$product->nama_produk}\" berhasil {$statusLabel}.");
+    }
+
     public function destroy(Product $product): RedirectResponse
     {
         if ($product->orderItems()->exists()) {

@@ -59,6 +59,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::patch('/koperasi/pengaturan', [AdminKoperasiSettingController::class, 'update'])->name('koperasi.pengaturan.update');
     Route::post('/koperasi', [AdminProdukController::class, 'store'])->name('koperasi.store');
     Route::patch('/koperasi/pesanan/{order}/status', [AdminPesananController::class, 'updateStatus'])->name('koperasi.pesanan.status');
+    Route::patch('/koperasi/{product}/toggle', [AdminProdukController::class, 'toggleStatus'])->name('koperasi.toggle');
     Route::patch('/koperasi/{product}', [AdminProdukController::class, 'update'])->name('koperasi.update');
     Route::delete('/koperasi/{product}', [AdminProdukController::class, 'destroy'])->name('koperasi.destroy');
 

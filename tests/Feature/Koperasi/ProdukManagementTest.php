@@ -141,4 +141,73 @@ class ProdukManagementTest extends TestCase
         $this->assertDatabaseCount('products', 1);
         $this->assertSame($product->nama_produk, $product->fresh()->nama_produk);
     }
+
+    public function test_admin_can_edit_an_inactive_product_and_reactivate_it(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $product = Product::factory()->nonaktif()->create([
+            'nama_produk' => 'Batik Tulis Pesantren',
+            'deskripsi' => 'Deskripsi lama.',
+            'harga' => 185000,
+            'stok' => 10,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.koperasi.index'))
+            ->assertOk()
+            ->assertSee('data-edit-product-trigger', false)
+            ->assertSee('Batik Tulis Pesantren')
+            ->assertSee('Aktifkan');
+
+        $this->actingAs($admin)
+            ->from(route('admin.koperasi.index'))
+            ->patch(route('admin.koperasi.update', $product), [
+                '_form' => 'edit_product',
+                'edit_product_id' => $product->id,
+                'nama_produk' => 'Batik Tulis Edisi Baru',
+                'deskripsi' => 'Deskripsi terbaru.',
+                'harga' => 195000,
+                'stok' => 15,
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('admin.koperasi.index'))
+            ->assertSessionHas('success');
+
+        $product->refresh();
+
+        $this->assertSame('Batik Tulis Edisi Baru', $product->nama_produk);
+        $this->assertSame('Deskripsi terbaru.', $product->deskripsi);
+        $this->assertSame(195000, $product->harga);
+        $this->assertSame(15, $product->stok);
+        $this->assertTrue($product->is_active);
+    }
+
+    public function test_admin_can_toggle_active_status_with_one_click_and_wali_is_forbidden(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $wali = User::factory()->waliSantri()->create();
+        $product = Product::factory()->nonaktif()->create(['nama_produk' => 'Batik Nonaktif']);
+
+        $this->actingAs($wali)
+            ->patch(route('admin.koperasi.toggle', $product))
+            ->assertForbidden();
+
+        $this->assertFalse($product->fresh()->is_active);
+
+        $this->actingAs($admin)
+            ->from(route('admin.koperasi.index'))
+            ->patch(route('admin.koperasi.toggle', $product))
+            ->assertRedirect(route('admin.koperasi.index'))
+            ->assertSessionHas('success');
+
+        $this->assertTrue($product->fresh()->is_active);
+
+        $this->actingAs($admin)
+            ->from(route('admin.koperasi.index'))
+            ->patch(route('admin.koperasi.toggle', $product))
+            ->assertRedirect(route('admin.koperasi.index'))
+            ->assertSessionHas('success');
+
+        $this->assertFalse($product->fresh()->is_active);
+    }
 }

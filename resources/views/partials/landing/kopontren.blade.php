@@ -15,30 +15,32 @@
                     Hasil karya santri dan unit usaha pesantren, dikelola secara profesional. Setiap pembelian mendukung program kemandirian dan beasiswa santri.
                 </p>
             </div>
-            <div class="reveal reveal-delay-1 flex flex-wrap items-center gap-3">
-                <div class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-pine-100/80">
-                    <x-icon name="store" class="h-5 w-5 text-sand-500" />
+            <div class="reveal reveal-delay-1 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:flex-nowrap">
+                <div class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-pine-100/80 whitespace-nowrap">
+                    <x-icon name="store" class="h-5 w-5 shrink-0 text-sand-500" />
                     Dikelola langsung oleh santri
                 </div>
 
-                <button
-                    type="button"
-                    data-cart-view
-                    class="inline-flex items-center gap-2 rounded-2xl border border-sand-500/40 bg-sand-500 px-4 py-3 text-sm font-semibold text-pine-950 transition hover:bg-sand-100"
-                >
-                    <x-icon name="cart" class="h-4 w-4" />
-                    Lihat Keranjang
-                    <span data-cart-count class="hidden rounded-full bg-pine-950 px-2 py-0.5 text-[11px] font-bold text-white">0</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button
+                        type="button"
+                        data-cart-view
+                        class="inline-flex items-center gap-2 whitespace-nowrap rounded-2xl border border-sand-500/40 bg-sand-500 px-4 py-3 text-sm font-semibold text-pine-950 transition hover:bg-sand-100"
+                    >
+                        <x-icon name="cart" class="h-4 w-4" />
+                        Lihat Keranjang
+                        <span data-cart-count class="hidden rounded-full bg-pine-950 px-2 py-0.5 text-[11px] font-bold text-white">0</span>
+                    </button>
 
-                <button
-                    type="button"
-                    data-track-open
-                    class="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
-                >
-                    <x-icon name="package" class="h-4 w-4 text-sand-500" />
-                    Lacak Pesanan
-                </button>
+                    <button
+                        type="button"
+                        data-track-open
+                        class="inline-flex items-center gap-2 whitespace-nowrap rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+                    >
+                        <x-icon name="package" class="h-4 w-4 text-sand-500" />
+                        Lacak Pesanan
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -56,12 +58,12 @@
                 <span>{{ count($products) }} produk tersedia</span>
             </div>
 
-            <div class="relative mt-4">
+            <div class="relative mt-4 md:px-2">
                 <button
                     type="button"
                     data-kopontren-prev
                     aria-label="Geser produk Kopontren ke kiri"
-                    class="absolute left-2 top-1/2 z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-pine-200 bg-white/95 text-pine-950 opacity-0 pointer-events-none shadow-lg transition hover:bg-amber-400 md:-left-5"
+                    class="absolute left-1 top-1/2 z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-pine-200 bg-white/95 text-pine-950 opacity-0 pointer-events-none shadow-lg transition hover:bg-amber-400 md:-left-6"
                 >
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M19.5 12h-15M10.5 6l-6 6 6 6" />
@@ -126,7 +128,7 @@
                     type="button"
                     data-kopontren-next
                     aria-label="Geser produk Kopontren ke kanan"
-                    class="absolute right-2 top-1/2 z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-pine-200 bg-white/95 text-pine-950 shadow-lg transition hover:bg-amber-400 md:-right-5"
+                    class="absolute right-1 top-1/2 z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-pine-200 bg-white/95 text-pine-950 shadow-lg transition hover:bg-amber-400 md:-right-6"
                 >
                     <x-icon name="arrow-right" class="h-4 w-4" />
                 </button>
