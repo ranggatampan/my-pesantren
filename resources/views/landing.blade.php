@@ -66,6 +66,8 @@
 
     @include('partials.landing.donasi-modal')
     @include('partials.landing.kopontren-cart-modal')
+    @include('partials.landing.kopontren-receipt-modal')
+    @include('partials.landing.kopontren-track-modal')
 
     <div id="toast" class="toast" role="status" aria-live="polite" data-visible="false"></div>
 </body>

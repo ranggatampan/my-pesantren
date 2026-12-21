@@ -30,6 +30,15 @@
                     Lihat Keranjang
                     <span data-cart-count class="hidden rounded-full bg-pine-950 px-2 py-0.5 text-[11px] font-bold text-white">0</span>
                 </button>
+
+                <button
+                    type="button"
+                    data-track-open
+                    class="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+                >
+                    <x-icon name="package" class="h-4 w-4 text-sand-500" />
+                    Lacak Pesanan
+                </button>
             </div>
         </div>
 

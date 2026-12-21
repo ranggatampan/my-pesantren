@@ -17,6 +17,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\LandingCheckoutController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LandingDonationController;
+use App\Http\Controllers\LandingOrderTrackingController;
 use App\Http\Controllers\Psb\PortalController as PsbPortalController;
 use App\Http\Controllers\WaliSantri\DashboardController as WaliSantriDashboardController;
 use App\Http\Controllers\WaliSantri\DonationController as WaliSantriDonationController;
@@ -34,6 +35,7 @@ Route::post('/psb', [PsbPortalController::class, 'store'])->middleware('throttle
 
 Route::post('/donasi', [LandingDonationController::class, 'store'])->middleware('throttle:6,1')->name('donasi.publik.store');
 Route::post('/kopontren/checkout', [LandingCheckoutController::class, 'store'])->middleware('throttle:10,1')->name('kopontren.checkout');
+Route::get('/kopontren/lacak', [LandingOrderTrackingController::class, 'show'])->middleware('throttle:20,1')->name('kopontren.lacak');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

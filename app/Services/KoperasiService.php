@@ -64,6 +64,13 @@ class KoperasiService
                 'metode_pembayaran' => 'E-Wallet',
                 'stok_dikurangi' => true,
                 'status' => StatusPesanan::Pending,
+                'status_pengiriman' => 'menunggu_verifikasi',
+                'riwayat_status' => [[
+                    'status' => 'menunggu_verifikasi',
+                    'label' => Order::SHIPPING_STATUSES['menunggu_verifikasi'],
+                    'catatan' => 'Pesanan dibayar via E-Wallet dan menunggu verifikasi admin.',
+                    'timestamp' => now()->toIso8601String(),
+                ]],
             ]);
 
             $order->items()->create([
@@ -218,11 +225,13 @@ class KoperasiService
                 $stokDikurangi = true;
             }
 
+            $noHp = $data['no_hp_pemesan'] ?? $santri?->no_hp;
+
             $order = Order::query()->create([
                 'user_id' => $user?->getKey(),
                 'tipe_pembeli' => $tipePembeli,
                 'nama_pemesan' => $data['nama_pemesan'] ?? $user?->name,
-                'no_hp_pemesan' => $data['no_hp_pemesan'] ?? null,
+                'no_hp_pemesan' => $noHp,
                 'santri_id' => $santri?->getKey(),
                 'nama_santri_tujuan' => $namaSantriTujuan,
                 'metode_pengambilan' => $metodePengambilan,
@@ -238,6 +247,15 @@ class KoperasiService
                 'bukti_pembayaran' => $isEwallet ? null : $buktiPembayaran,
                 'stok_dikurangi' => $stokDikurangi,
                 'status' => StatusPesanan::Pending,
+                'status_pengiriman' => 'menunggu_verifikasi',
+                'riwayat_status' => [[
+                    'status' => 'menunggu_verifikasi',
+                    'label' => Order::SHIPPING_STATUSES['menunggu_verifikasi'],
+                    'catatan' => $isEwallet
+                        ? 'Pesanan dibayar via E-Wallet dan menunggu konfirmasi admin.'
+                        : 'Pesanan dikirim beserta bukti pembayaran dan menunggu verifikasi admin.',
+                    'timestamp' => now()->toIso8601String(),
+                ]],
             ]);
 
             foreach ($lineItems as $line) {
@@ -266,12 +284,19 @@ class KoperasiService
         });
     }
 
-    public function updateStatus(Order $order, StatusPesanan $tujuan): void
-    {
-        DB::transaction(function () use ($order, $tujuan) {
+    public function updateStatus(
+        Order $order,
+        StatusPesanan $tujuan,
+        ?string $statusPengiriman = null,
+        ?string $catatanAdmin = null,
+    ): void {
+        DB::transaction(function () use ($order, $tujuan, $statusPengiriman, $catatanAdmin) {
             $locked = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+            $from = $locked->status;
+            $normalizedNote = is_string($catatanAdmin) && trim($catatanAdmin) !== '' ? trim($catatanAdmin) : null;
+            $requestedShipping = is_string($statusPengiriman) && trim($statusPengiriman) !== '' ? trim($statusPengiriman) : null;
 
-            if (! $this->canTransition($locked->status, $tujuan)) {
+            if (! $this->canTransition($from, $tujuan, $locked, $requestedShipping)) {
                 throw ValidationException::withMessages([
                     'status' => 'Perubahan status pesanan tidak valid.',
                 ]);
@@ -279,13 +304,72 @@ class KoperasiService
 
             $updates = ['status' => $tujuan];
 
-            if ($tujuan === StatusPesanan::Diproses && ! $locked->stok_dikurangi) {
-                $this->deductStockForOrder($locked);
-                $updates['stok_dikurangi'] = true;
+            if ($from === StatusPesanan::Pending && $tujuan === StatusPesanan::Diproses) {
+                if ($requestedShipping !== null && $requestedShipping !== 'disiapkan') {
+                    throw ValidationException::withMessages([
+                        'status_pengiriman' => 'Pesanan baru disetujui harus berada pada tahap Disetujui & Disiapkan.',
+                    ]);
+                }
+
+                if (! $locked->stok_dikurangi) {
+                    $this->deductStockForOrder($locked);
+                    $updates['stok_dikurangi'] = true;
+                }
+
+                $updates['status_pengiriman'] = 'disiapkan';
+                $updates['riwayat_status'] = $locked->appendStatusHistory(
+                    'disiapkan',
+                    Order::SHIPPING_STATUSES['disiapkan'],
+                    $normalizedNote,
+                );
+            } elseif ($from === StatusPesanan::Diproses && $tujuan === StatusPesanan::Diproses) {
+                $expectedSubStage = Order::expectedStepForPickup($locked->metode_pengambilan);
+
+                if ($locked->effectiveShippingStatus() !== 'disiapkan' || $requestedShipping !== $expectedSubStage) {
+                    throw ValidationException::withMessages([
+                        'status_pengiriman' => 'Tahapan pengiriman tidak valid untuk metode pengambilan pesanan ini.',
+                    ]);
+                }
+
+                $updates['status_pengiriman'] = $requestedShipping;
+                $updates['riwayat_status'] = $locked->appendStatusHistory(
+                    $requestedShipping,
+                    Order::SHIPPING_STATUSES[$requestedShipping],
+                    $normalizedNote,
+                );
+            } elseif ($tujuan === StatusPesanan::Selesai) {
+                if ($requestedShipping !== null && $requestedShipping !== 'selesai') {
+                    throw ValidationException::withMessages([
+                        'status_pengiriman' => 'Status pengiriman tidak valid untuk pesanan selesai.',
+                    ]);
+                }
+
+                $updates['status_pengiriman'] = 'selesai';
+                $updates['riwayat_status'] = $locked->appendStatusHistory(
+                    'selesai',
+                    Order::SHIPPING_STATUSES['selesai'],
+                    $normalizedNote,
+                );
+            } elseif ($tujuan === StatusPesanan::Dibatalkan) {
+                if ($requestedShipping !== null && $requestedShipping !== 'ditolak') {
+                    throw ValidationException::withMessages([
+                        'status_pengiriman' => 'Status pengiriman tidak valid untuk pesanan dibatalkan.',
+                    ]);
+                }
+
+                $this->refund($locked);
+
+                $cancelLabel = $from === StatusPesanan::Diproses ? 'Dibatalkan Admin' : 'Ditolak';
+                $updates['status_pengiriman'] = 'ditolak';
+                $updates['riwayat_status'] = $locked->appendStatusHistory(
+                    'ditolak',
+                    $cancelLabel,
+                    $normalizedNote,
+                );
             }
 
-            if ($tujuan === StatusPesanan::Dibatalkan) {
-                $this->refund($locked);
+            if ($normalizedNote !== null) {
+                $updates['catatan_admin'] = $normalizedNote;
             }
 
             $locked->update($updates);
@@ -331,8 +415,14 @@ class KoperasiService
         }
     }
 
-    private function canTransition(StatusPesanan $from, StatusPesanan $to): bool
+    private function canTransition(StatusPesanan $from, StatusPesanan $to, Order $order, ?string $statusPengiriman): bool
     {
+        if ($from === StatusPesanan::Diproses && $to === StatusPesanan::Diproses) {
+            return $statusPengiriman !== null
+                && $order->effectiveShippingStatus() === 'disiapkan'
+                && in_array($statusPengiriman, ['dalam_pengantaran', 'siap_diambil', 'diantar_asrama'], true);
+        }
+
         return match ($from) {
             StatusPesanan::Pending => in_array($to, [StatusPesanan::Diproses, StatusPesanan::Dibatalkan], true),
             StatusPesanan::Diproses => in_array($to, [StatusPesanan::Selesai, StatusPesanan::Dibatalkan], true),

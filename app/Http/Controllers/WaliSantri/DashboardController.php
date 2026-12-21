@@ -4,6 +4,7 @@ namespace App\Http\Controllers\WaliSantri;
 
 use App\Enums\PendaftaranStatus;
 use App\Enums\StatusDonasi;
+use App\Enums\StatusPesanan;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\Product;
@@ -45,6 +46,12 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        $activeOrders = $user->orders()
+            ->with('items.product')
+            ->whereIn('status', [StatusPesanan::Pending->value, StatusPesanan::Diproses->value])
+            ->latest()
+            ->get();
+
         $campaigns = Campaign::query()
             ->aktif()
             ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value)])
@@ -69,6 +76,7 @@ class DashboardController extends Controller
             'topUps' => $topUps,
             'products' => $products,
             'orders' => $orders,
+            'activeOrders' => $activeOrders,
             'campaigns' => $campaigns,
             'donations' => $donations,
             'announcements' => [

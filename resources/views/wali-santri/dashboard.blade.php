@@ -431,6 +431,55 @@
             </div>
         @endif
 
+        @if ($activeOrders->isNotEmpty())
+            <div class="mt-6 rounded-2xl border border-pine-200 bg-pine-50/50 p-6" aria-labelledby="progres-pesanan-heading">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 id="progres-pesanan-heading" class="text-lg font-semibold tracking-tight text-pine-950">Progres Pesanan Aktif</h3>
+                        <p class="mt-0.5 text-sm text-pine-900/60">Pantau status pesanan koperasi Anda yang sedang diproses secara langsung.</p>
+                    </div>
+                    <span class="badge bg-pine-100 text-pine-800">{{ $activeOrders->count() }} aktif</span>
+                </div>
+
+                <div class="mt-4 grid gap-4 lg:grid-cols-2">
+                    @foreach ($activeOrders as $activeOrder)
+                        <article class="rounded-2xl border border-pine-100 bg-white p-4 shadow-sm">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <p class="font-mono text-xs font-bold text-pine-950">{{ $activeOrder->kodePesanan() }}</p>
+                                    <p class="mt-0.5 text-xs text-pine-900/55">
+                                        {{ $activeOrder->pengambilanLabel() }} · <x-rupiah :value="$activeOrder->total_harga" />
+                                    </p>
+                                </div>
+                                <span class="badge bg-sand-100 text-sand-600">{{ $activeOrder->shippingStatusLabel() }}</span>
+                            </div>
+
+                            <p class="mt-2 text-xs text-pine-900/75">
+                                {{ $activeOrder->items->map(fn ($item) => ($item->product?->nama_produk ?? 'Produk').' x'.$item->jumlah)->implode(', ') }}
+                            </p>
+
+                            <ol class="mt-3 grid grid-cols-4 gap-1.5 text-[10px]">
+                                @foreach ($activeOrder->trackingTimeline() as $step)
+                                    <li @class([
+                                        'rounded-lg border px-2 py-1.5 text-center font-semibold',
+                                        'border-pine-600 bg-pine-50 text-pine-900' => $step['current'],
+                                        'border-pine-200 bg-pine-100/60 text-pine-800' => $step['completed'] && ! $step['current'],
+                                        'border-pine-100 bg-pine-50/30 text-pine-900/40' => ! $step['completed'],
+                                    ])>
+                                        {{ $step['label'] }}
+                                    </li>
+                                @endforeach
+                            </ol>
+
+                            @if ($activeOrder->catatan_admin)
+                                <p class="mt-2.5 text-xs italic text-pine-900/70">Catatan admin: "{{ $activeOrder->catatan_admin }}"</p>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <div class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="pesanan-saya-heading">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
                 <div>
@@ -478,6 +527,10 @@
                                     ])>
                                         {{ $order->status->label() }}
                                     </span>
+                                    <p class="mt-1 text-[11px] font-medium text-pine-900/65">{{ $order->shippingStatusLabel() }}</p>
+                                    @if ($order->catatan_admin)
+                                        <p class="mt-0.5 text-[11px] italic text-red-700/80">"{{ $order->catatan_admin }}"</p>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
