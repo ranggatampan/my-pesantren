@@ -17,7 +17,7 @@
                         <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-pine-500 opacity-60"></span>
                         <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-pine-600"></span>
                     </span>
-                    Gelombang 1 · 1 Nov – 31 Des 2026
+                    {{ $psb->heroGelombangLabel() }} · {{ $psb->periode }}
                 </div>
             </div>
 

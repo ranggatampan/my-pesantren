@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\KoperasiController as AdminKoperasiController;
 use App\Http\Controllers\Admin\KoperasiSettingController as AdminKoperasiSettingController;
 use App\Http\Controllers\Admin\PesananController as AdminPesananController;
 use App\Http\Controllers\Admin\ProdukController as AdminProdukController;
+use App\Http\Controllers\Admin\PsbSettingController as AdminPsbSettingController;
 use App\Http\Controllers\Admin\SantriController as AdminSantriController;
 use App\Http\Controllers\Admin\TagihanController as AdminTagihanController;
 use App\Http\Controllers\Admin\TopUpController as AdminTopUpController;
@@ -25,13 +26,14 @@ use App\Http\Controllers\WaliSantri\KoperasiController as WaliSantriKoperasiCont
 use App\Http\Controllers\WaliSantri\SantriController as WaliSantriSantriController;
 use App\Http\Controllers\WaliSantri\TagihanController as WaliSantriTagihanController;
 use App\Http\Controllers\WaliSantri\WalletController as WaliSantriWalletController;
+use App\Http\Middleware\EnsurePsbIsOpen;
 use App\Http\Middleware\EnsureWaliServicesUnlocked;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('landing');
 
 Route::get('/psb', [PsbPortalController::class, 'create'])->name('psb.index');
-Route::post('/psb', [PsbPortalController::class, 'store'])->middleware('throttle:5,1')->name('psb.store');
+Route::post('/psb', [PsbPortalController::class, 'store'])->middleware(['throttle:5,1', EnsurePsbIsOpen::class])->name('psb.store');
 
 Route::post('/donasi', [LandingDonationController::class, 'store'])->middleware('throttle:6,1')->name('donasi.publik.store');
 Route::post('/kopontren/checkout', [LandingCheckoutController::class, 'store'])->middleware('throttle:10,1')->name('kopontren.checkout');
@@ -48,6 +50,9 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+    Route::patch('/psb/toggle', [AdminPsbSettingController::class, 'toggle'])->name('psb.toggle');
+    Route::patch('/psb/santri-count', [AdminPsbSettingController::class, 'updateSantriCount'])->name('psb.santri-count');
+    Route::patch('/psb', [AdminPsbSettingController::class, 'updateInfo'])->name('psb.update');
     Route::patch('/santri/{santri}/status', [AdminSantriController::class, 'updateStatus'])->name('santri.status');
 
     Route::get('/keuangan', AdminKeuanganController::class)->name('keuangan.index');
@@ -73,7 +78,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
 Route::middleware(['auth', 'role:wali_santri'])->prefix('parent')->name('parent.')->group(function () {
     Route::get('/dashboard', WaliSantriDashboardController::class)->name('dashboard');
-    Route::post('/santri', [WaliSantriSantriController::class, 'store'])->name('santri.store');
+    Route::post('/santri', [WaliSantriSantriController::class, 'store'])->middleware(EnsurePsbIsOpen::class)->name('santri.store');
 
     Route::post('/wallet/topup', [WaliSantriWalletController::class, 'store'])->middleware(EnsureWaliServicesUnlocked::class)->name('wallet.topup');
     Route::patch('/tagihan/{tagihan}/bayar', [WaliSantriTagihanController::class, 'pay'])->middleware(EnsureWaliServicesUnlocked::class)->name('tagihan.bayar');

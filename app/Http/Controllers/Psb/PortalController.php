@@ -6,6 +6,8 @@ use App\Enums\PendaftaranStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Psb\StorePortalRegistrationRequest;
+use App\Models\Order;
+use App\Models\PsbSetting;
 use App\Models\Santri;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -28,8 +30,24 @@ class PortalController extends Controller
                 ->with('info', 'Akun admin tidak dapat mendaftarkan santri melalui portal. Kelola pendaftaran dari dashboard admin.');
         }
 
+        $psb = PsbSetting::current();
+
+        if (! $psb->is_open) {
+            $waPhone = Order::normalizePhone(config('pesantren.phone_link') ?? config('pesantren.phone'));
+            $waMessage = rawurlencode(
+                "Assalamu'alaikum Panitia PSB ".config('pesantren.short_name').', saya ingin menanyakan informasi jadwal pendaftaran santri baru.',
+            );
+
+            return view('psb.closed', [
+                'pesantren' => config('pesantren'),
+                'psb' => $psb,
+                'whatsappUrl' => $waPhone ? "https://wa.me/{$waPhone}?text={$waMessage}" : null,
+            ]);
+        }
+
         return view('psb.index', [
             'pesantren' => config('pesantren'),
+            'psb' => $psb,
             'user' => $user,
             'jenjangOptions' => collect(config('pesantren.jenjang'))
                 ->mapWithKeys(fn (string $jenjang): array => [$jenjang => $jenjang])

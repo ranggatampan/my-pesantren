@@ -8,6 +8,7 @@ use App\Enums\StatusPesanan;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\Product;
+use App\Models\PsbSetting;
 use App\Models\TagihanSpp;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -77,6 +78,7 @@ class DashboardController extends Controller
             'products' => $products,
             'orders' => $orders,
             'activeOrders' => $activeOrders,
+            'psb' => PsbSetting::current(),
             'campaigns' => $campaigns,
             'donations' => $donations,
             'announcements' => [

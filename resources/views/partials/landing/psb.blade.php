@@ -12,17 +12,26 @@
                     <span class="h-1.5 w-1.5 rounded-full bg-pine-500"></span>
                     Pendaftaran Santri Baru
                 </p>
-                <h2 class="heading-lg mt-5 font-serif">Bergabung menjadi<br class="hidden sm:block"> keluarga {{ $pesantren['short_name'] }}.</h2>
+                <h2 class="heading-lg mt-5 font-serif">{{ $psb->judul_utama }}</h2>
                 <p class="lede mt-5">
-                    Pendaftaran gelombang 1 telah dibuka. Ikuti empat langkah berikut, siapkan dokumen yang diperlukan, dan tim PSB akan mendampingi Anda sampai selesai.
+                    {{ $psb->subjudul }}
                 </p>
             </div>
-            <div class="reveal reveal-delay-1 inline-flex items-center gap-3 self-start rounded-2xl border border-pine-100 bg-pine-50/70 px-4 py-3 text-sm text-pine-800 lg:self-end">
-                <span class="relative flex h-2.5 w-2.5">
-                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-pine-500 opacity-60"></span>
-                    <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-pine-600"></span>
-                </span>
-                Pendaftaran sedang dibuka
+            <div @class([
+                'reveal reveal-delay-1 inline-flex items-center gap-3 self-start rounded-2xl border px-4 py-3 text-sm lg:self-end',
+                'border-pine-100 bg-pine-50/70 text-pine-800' => $psb->is_open,
+                'border-red-200 bg-red-50 text-red-700' => ! $psb->is_open,
+            ])>
+                @if ($psb->is_open)
+                    <span class="relative flex h-2.5 w-2.5">
+                        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-pine-500 opacity-60"></span>
+                        <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-pine-600"></span>
+                    </span>
+                    Pendaftaran sedang dibuka
+                @else
+                    <span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
+                    Pendaftaran ditutup
+                @endif
             </div>
         </div>
 
@@ -70,7 +79,7 @@
                     <span class="grid h-10 w-10 place-items-center rounded-2xl bg-pine-50 text-pine-700 ring-1 ring-pine-100">
                         <x-icon name="calendar" class="h-5 w-5" />
                     </span>
-                    <h3 class="font-serif text-base font-semibold text-pine-950">Jadwal gelombang 1</h3>
+                    <h3 class="font-serif text-base font-semibold text-pine-950">{{ $psb->jadwal_judul }}</h3>
                 </div>
                 <dl class="mt-6 space-y-3">
                     @foreach ($schedule as $row)
@@ -81,7 +90,7 @@
                     @endforeach
                 </dl>
                 <p class="mt-5 text-xs leading-relaxed text-pine-900/55">
-                    Gelombang 2 dibuka hanya apabila kuota gelombang 1 belum terpenuhi.
+                    {{ $psb->catatan_kaki }}
                 </p>
             </div>
         </div>
@@ -105,7 +114,7 @@
                 </div>
                 <div class="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col">
                     <a href="{{ route('psb.index') }}" class="btn btn-gold">
-                        Daftar Sekarang
+                        {{ $psb->is_open ? 'Daftar Sekarang' : 'Lihat Info Penutupan' }}
                         <x-icon name="arrow-up-right" class="h-4 w-4" />
                     </a>
                     <a href="{{ 'tel:' . $pesantren['phone_link'] }}" class="btn btn-outline">

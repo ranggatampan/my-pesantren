@@ -1,14 +1,23 @@
 @use('Illuminate\Support\Facades\Storage')
 
+@php
+    $isSantriCountError = $errors->any() && old('_form') === 'update_santri_count';
+    $isPsbInfoError = $errors->any() && old('_form') === 'update_psb_info';
+    $requirementsTextValue = $isPsbInfoError
+        ? old('requirements_text')
+        : implode("\n", $psbSetting->requirements ?? []);
+    $stepsValues = $isPsbInfoError ? old('steps', $psbSetting->steps) : $psbSetting->steps;
+@endphp
+
 <x-layouts.dashboard
     title="Dashboard Admin"
     subtitle="Kelola seluruh pendaftaran santri baru. Tinjau data calon santri, lalu tentukan status kelulusannya."
 >
-    <section class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan statistik">
+    <section class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" aria-label="Ringkasan statistik">
         @foreach ($stats as $stat)
             <article class="rounded-2xl border border-pine-100 bg-white p-5 shadow-[0_18px_40px_-36px_rgba(6,37,26,0.6)]">
                 <div class="flex items-start justify-between gap-3">
-                    <span class="grid h-11 w-11 place-items-center rounded-xl bg-pine-50 text-pine-700">
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-pine-50 text-pine-700">
                         <x-icon :name="$stat['icon']" class="h-5 w-5" />
                     </span>
                     <span class="rounded-full bg-pine-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-pine-700">
@@ -19,6 +28,71 @@
                 <p class="mt-1 text-sm text-pine-900/55">{{ $stat['label'] }}</p>
             </article>
         @endforeach
+
+        <article class="rounded-2xl border border-pine-200 bg-pine-50/40 p-5 shadow-[0_18px_40px_-36px_rgba(6,37,26,0.6)]">
+            <div class="flex items-start justify-between gap-2">
+                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-pine-700 ring-1 ring-pine-100">
+                    <x-icon name="graduation-cap" class="h-5 w-5" />
+                </span>
+                <button
+                    type="button"
+                    data-santri-count-open
+                    class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
+                >
+                    <x-icon name="pencil" class="h-3 w-3" />
+                    Ubah
+                </button>
+            </div>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-pine-950">{{ number_format($psbSetting->total_santri_pondok, 0, ',', '.') }}</p>
+            <p class="mt-1 text-sm text-pine-900/65">Total Santri Pondok</p>
+        </article>
+    </section>
+
+    <section class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-pine-100 bg-white px-6 py-4" aria-label="Kontrol pendaftaran santri baru">
+        <div class="flex flex-wrap items-center gap-3">
+            <span @class([
+                'badge',
+                'bg-pine-100 text-pine-800' => $psbSetting->is_open,
+                'bg-red-100 text-red-700' => ! $psbSetting->is_open,
+            ])>
+                <span @class([
+                    'h-2 w-2 rounded-full',
+                    'bg-pine-600' => $psbSetting->is_open,
+                    'bg-red-600' => ! $psbSetting->is_open,
+                ])></span>
+                {{ $psbSetting->is_open ? 'Pendaftaran Dibuka' : 'Pendaftaran Ditutup' }}
+            </span>
+            <p class="text-xs text-pine-900/65">
+                <strong class="font-semibold text-pine-950">{{ $psbSetting->jadwal_judul }}</strong> · {{ $psbSetting->periode }}
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <form method="POST" action="{{ route('admin.psb.toggle') }}">
+                @csrf
+                @method('PATCH')
+                <button
+                    type="submit"
+                    @class([
+                        'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition',
+                        'bg-red-600 text-white hover:bg-red-700' => $psbSetting->is_open,
+                        'bg-pine-700 text-white hover:bg-pine-800' => ! $psbSetting->is_open,
+                    ])
+                >
+                    <x-icon :name="$psbSetting->is_open ? 'close' : 'check'" class="h-3.5 w-3.5" />
+                    {{ $psbSetting->is_open ? 'Tutup Pendaftaran' : 'Buka Pendaftaran' }}
+                </button>
+            </form>
+
+            <button
+                type="button"
+                data-psb-info-open
+                class="inline-flex items-center gap-1.5 rounded-full border border-pine-200 bg-white px-4 py-2 text-xs font-semibold text-pine-800 transition hover:bg-pine-50"
+            >
+                <x-icon name="pencil" class="h-3.5 w-3.5" />
+                Kelola Info PSB
+            </button>
+        </div>
     </section>
 
     <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="psb-admin-heading">
@@ -148,7 +222,7 @@
                                             type="submit"
                                             name="status"
                                             value="diterima"
-                                            @disabled($status->value === 'diterima')
+                                            @disabled($status->value !== 'pending')
                                             class="inline-flex items-center gap-1 rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800 disabled:cursor-not-allowed disabled:bg-pine-100 disabled:text-pine-700"
                                             aria-label="Terima pendaftaran {{ $santri->nama_lengkap }}"
                                         >
@@ -160,7 +234,7 @@
                                             type="submit"
                                             name="status"
                                             value="ditolak"
-                                            @disabled($status->value === 'ditolak')
+                                            @disabled($status->value !== 'pending')
                                             class="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-50 disabled:text-red-400"
                                             aria-label="Tolak pendaftaran {{ $santri->nama_lengkap }}"
                                         >
@@ -186,6 +260,276 @@
             </table>
         </div>
     </section>
+
+    <div
+        id="admin-santri-count-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4"
+        data-santri-count-modal
+        data-open-on-error="{{ $isSantriCountError ? 'true' : 'false' }}"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="santri-count-modal-title"
+    >
+        <div class="absolute inset-0 bg-pine-950/60 backdrop-blur-sm" data-santri-count-close aria-hidden="true"></div>
+        <div class="relative z-10 w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-3 border-b border-pine-100 pb-4">
+                <div>
+                    <p class="eyebrow">Statistik Pondok</p>
+                    <h3 id="santri-count-modal-title" class="mt-2 text-lg font-semibold text-pine-950">Ubah Total Santri Pondok</h3>
+                </div>
+                <button type="button" data-santri-count-close class="grid h-9 w-9 place-items-center rounded-full border border-pine-100 text-pine-700 hover:bg-pine-50" aria-label="Tutup">
+                    <x-icon name="close" class="h-4 w-4" />
+                </button>
+            </div>
+
+            <form method="POST" action="{{ route('admin.psb.santri-count') }}" class="mt-5 space-y-4">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="_form" value="update_santri_count">
+
+                <div>
+                    <label for="total_santri_pondok" class="mb-2 block text-sm font-semibold text-pine-900">Jumlah Santri Aktif di Pondok</label>
+                    <input
+                        id="total_santri_pondok"
+                        name="total_santri_pondok"
+                        type="number"
+                        min="0"
+                        max="1000000"
+                        value="{{ $isSantriCountError ? old('total_santri_pondok') : $psbSetting->total_santri_pondok }}"
+                        required
+                        class="w-full rounded-xl border border-pine-200 bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                    >
+                    <p class="mt-1.5 text-xs text-pine-900/55">Angka ini ditampilkan pada Dashboard Admin dan disinkronkan ke statistik halaman depan.</p>
+                    @if ($isSantriCountError)
+                        @error('total_santri_pondok')
+                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
+                    @endif
+                </div>
+
+                <div class="flex items-center justify-end gap-2 border-t border-pine-100 pt-4">
+                    <button type="button" data-santri-count-close class="rounded-full border border-pine-200 bg-white px-4 py-2 text-xs font-semibold text-pine-800 hover:bg-pine-50">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Simpan Jumlah
+                        <x-icon name="check" class="h-4 w-4" />
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div
+        id="admin-psb-settings-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4"
+        data-psb-info-modal
+        data-open-on-error="{{ $isPsbInfoError ? 'true' : 'false' }}"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="psb-settings-modal-title"
+    >
+        <div class="absolute inset-0 bg-pine-950/60 backdrop-blur-sm" data-psb-info-close aria-hidden="true"></div>
+        <div class="relative z-10 max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+            <div class="flex items-start justify-between gap-3 border-b border-pine-100 pb-4">
+                <div>
+                    <p class="eyebrow">Pengaturan Halaman Depan</p>
+                    <h3 id="psb-settings-modal-title" class="mt-2 text-xl font-semibold text-pine-950">Kelola Informasi PSB</h3>
+                    <p class="mt-1 text-xs text-pine-900/60">Perubahan langsung tampil pada bagian Pendaftaran Santri Baru di halaman landing.</p>
+                </div>
+                <button type="button" data-psb-info-close class="grid h-9 w-9 place-items-center rounded-full border border-pine-100 text-pine-700 hover:bg-pine-50" aria-label="Tutup">
+                    <x-icon name="close" class="h-4 w-4" />
+                </button>
+            </div>
+
+            <form method="POST" action="{{ route('admin.psb.update') }}" class="mt-5 space-y-6">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="_form" value="update_psb_info">
+
+                @if ($isPsbInfoError)
+                    <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700" role="alert">
+                        Periksa kembali isian info PSB Anda: {{ $errors->first() }}
+                    </div>
+                @endif
+
+                <div class="grid gap-4">
+                    <div>
+                        <label for="psb_judul_utama" class="mb-1.5 block text-xs font-semibold text-pine-900">Judul Utama PSB</label>
+                        <input
+                            id="psb_judul_utama"
+                            name="judul_utama"
+                            type="text"
+                            maxlength="180"
+                            value="{{ $isPsbInfoError ? old('judul_utama') : $psbSetting->judul_utama }}"
+                            required
+                            class="w-full rounded-xl border border-pine-200 bg-white px-4 py-2.5 text-sm text-pine-950 shadow-sm outline-none focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="psb_subjudul" class="mb-1.5 block text-xs font-semibold text-pine-900">Subjudul / Deskripsi</label>
+                        <textarea
+                            id="psb_subjudul"
+                            name="subjudul"
+                            rows="2"
+                            maxlength="1000"
+                            required
+                            class="w-full rounded-xl border border-pine-200 bg-white px-4 py-2.5 text-sm text-pine-950 shadow-sm outline-none focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                        >{{ $isPsbInfoError ? old('subjudul') : $psbSetting->subjudul }}</textarea>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-sm font-semibold text-pine-950">4 Langkah Alur Pendaftaran</h4>
+                    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                        @for ($i = 0; $i < 4; $i++)
+                            @php($stepItem = $stepsValues[$i] ?? ['title' => '', 'meta' => '', 'description' => '', 'icon' => 'book-open'])
+                            <div class="space-y-2.5 rounded-2xl border border-pine-100 bg-pine-50/40 p-3.5">
+                                <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-pine-700">Langkah 0{{ $i + 1 }}</p>
+                                <input
+                                    name="steps[{{ $i }}][title]"
+                                    type="text"
+                                    maxlength="80"
+                                    value="{{ $stepItem['title'] ?? '' }}"
+                                    placeholder="Judul langkah"
+                                    required
+                                    class="w-full rounded-xl border border-pine-200 bg-white px-3 py-2 text-xs font-semibold text-pine-950 outline-none focus:border-pine-500"
+                                >
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input
+                                        name="steps[{{ $i }}][meta]"
+                                        type="text"
+                                        maxlength="60"
+                                        value="{{ $stepItem['meta'] ?? '' }}"
+                                        placeholder="Durasi"
+                                        required
+                                        class="w-full rounded-xl border border-pine-200 bg-white px-3 py-2 text-xs text-pine-950 outline-none focus:border-pine-500"
+                                    >
+                                    <select
+                                        name="steps[{{ $i }}][icon]"
+                                        class="w-full rounded-xl border border-pine-200 bg-white px-2.5 py-2 text-xs text-pine-950 outline-none focus:border-pine-500"
+                                    >
+                                        @foreach ($stepIcons as $iconKey => $iconLabel)
+                                            <option value="{{ $iconKey }}" @selected(($stepItem['icon'] ?? 'book-open') === $iconKey)>{{ $iconLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <textarea
+                                    name="steps[{{ $i }}][description]"
+                                    rows="2"
+                                    maxlength="300"
+                                    placeholder="Deskripsi singkat"
+                                    required
+                                    class="w-full rounded-xl border border-pine-200 bg-white px-3 py-2 text-xs text-pine-950 outline-none focus:border-pine-500"
+                                >{{ $stepItem['description'] ?? '' }}</textarea>
+                            </div>
+                        @endfor
+                    </div>
+                </div>
+
+                <div>
+                    <label for="psb_requirements_text" class="mb-1.5 block text-xs font-semibold text-pine-900">Dokumen yang Disiapkan (1 baris = 1 dokumen)</label>
+                    <textarea
+                        id="psb_requirements_text"
+                        name="requirements_text"
+                        rows="5"
+                        maxlength="2000"
+                        required
+                        class="w-full rounded-xl border border-pine-200 bg-white px-4 py-2.5 text-sm text-pine-950 shadow-sm outline-none focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
+                    >{{ $requirementsTextValue }}</textarea>
+                </div>
+
+                <div>
+                    <h4 class="text-sm font-semibold text-pine-950">Jadwal Gelombang</h4>
+                    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                        <div>
+                            <label for="psb_jadwal_judul" class="mb-1 block text-xs font-semibold text-pine-900">Judul Kartu Jadwal</label>
+                            <input
+                                id="psb_jadwal_judul"
+                                name="jadwal_judul"
+                                type="text"
+                                maxlength="120"
+                                value="{{ $isPsbInfoError ? old('jadwal_judul') : $psbSetting->jadwal_judul }}"
+                                required
+                                class="w-full rounded-xl border border-pine-200 bg-white px-3.5 py-2 text-sm text-pine-950 outline-none focus:border-pine-500"
+                            >
+                        </div>
+                        <div>
+                            <label for="psb_gelombang" class="mb-1 block text-xs font-semibold text-pine-900">Gelombang</label>
+                            <input
+                                id="psb_gelombang"
+                                name="gelombang"
+                                type="text"
+                                maxlength="60"
+                                value="{{ $isPsbInfoError ? old('gelombang') : $psbSetting->gelombang }}"
+                                required
+                                class="w-full rounded-xl border border-pine-200 bg-white px-3.5 py-2 text-sm text-pine-950 outline-none focus:border-pine-500"
+                            >
+                        </div>
+                        <div>
+                            <label for="psb_periode" class="mb-1 block text-xs font-semibold text-pine-900">Periode</label>
+                            <input
+                                id="psb_periode"
+                                name="periode"
+                                type="text"
+                                maxlength="120"
+                                value="{{ $isPsbInfoError ? old('periode') : $psbSetting->periode }}"
+                                required
+                                class="w-full rounded-xl border border-pine-200 bg-white px-3.5 py-2 text-sm text-pine-950 outline-none focus:border-pine-500"
+                            >
+                        </div>
+                        <div>
+                            <label for="psb_kuota" class="mb-1 block text-xs font-semibold text-pine-900">Kuota</label>
+                            <input
+                                id="psb_kuota"
+                                name="kuota"
+                                type="text"
+                                maxlength="80"
+                                value="{{ $isPsbInfoError ? old('kuota') : $psbSetting->kuota }}"
+                                required
+                                class="w-full rounded-xl border border-pine-200 bg-white px-3.5 py-2 text-sm text-pine-950 outline-none focus:border-pine-500"
+                            >
+                        </div>
+                        <div>
+                            <label for="psb_tanggal_tes" class="mb-1 block text-xs font-semibold text-pine-900">Tes Seleksi</label>
+                            <input
+                                id="psb_tanggal_tes"
+                                name="tanggal_tes"
+                                type="text"
+                                maxlength="120"
+                                value="{{ $isPsbInfoError ? old('tanggal_tes') : $psbSetting->tanggal_tes }}"
+                                required
+                                class="w-full rounded-xl border border-pine-200 bg-white px-3.5 py-2 text-sm text-pine-950 outline-none focus:border-pine-500"
+                            >
+                        </div>
+                        <div>
+                            <label for="psb_catatan_kaki" class="mb-1 block text-xs font-semibold text-pine-900">Catatan Kaki</label>
+                            <input
+                                id="psb_catatan_kaki"
+                                name="catatan_kaki"
+                                type="text"
+                                maxlength="500"
+                                value="{{ $isPsbInfoError ? old('catatan_kaki') : $psbSetting->catatan_kaki }}"
+                                required
+                                class="w-full rounded-xl border border-pine-200 bg-white px-3.5 py-2 text-sm text-pine-950 outline-none focus:border-pine-500"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 border-t border-pine-100 pt-4">
+                    <button type="button" data-psb-info-close class="rounded-full border border-pine-200 bg-white px-4 py-2 text-xs font-semibold text-pine-800 hover:bg-pine-50">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Simpan Info PSB
+                        <x-icon name="check" class="h-4 w-4" />
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <div id="santri-detail-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="santri-detail-title">
         <div class="absolute inset-0 bg-pine-950/60" data-detail-close aria-hidden="true"></div>
@@ -509,6 +853,51 @@
                     first.focus();
                 }
             });
+        })();
+
+        (() => {
+            const bindSimpleModal = (modalSelector, openSelector, closeSelector, focusSelector) => {
+                const modal = document.querySelector(modalSelector);
+
+                if (!modal) {
+                    return;
+                }
+
+                const openModal = () => {
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    document.body.classList.add('overflow-hidden');
+                    const focusEl = modal.querySelector(focusSelector);
+                    window.requestAnimationFrame(() => focusEl?.focus());
+                };
+
+                const closeModal = () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    document.body.classList.remove('overflow-hidden');
+                };
+
+                document.querySelectorAll(openSelector).forEach((btn) => {
+                    btn.addEventListener('click', openModal);
+                });
+
+                modal.querySelectorAll(closeSelector).forEach((btn) => {
+                    btn.addEventListener('click', closeModal);
+                });
+
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+                        closeModal();
+                    }
+                });
+
+                if (modal.dataset.openOnError === 'true') {
+                    openModal();
+                }
+            };
+
+            bindSimpleModal('[data-santri-count-modal]', '[data-santri-count-open]', '[data-santri-count-close]', 'input[name="total_santri_pondok"]');
+            bindSimpleModal('[data-psb-info-modal]', '[data-psb-info-open]', '[data-psb-info-close]', 'input[name="judul_utama"]');
         })();
     </script>
 </x-layouts.dashboard>

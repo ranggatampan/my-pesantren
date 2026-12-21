@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSantriStatusRequest;
 use App\Models\Santri;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SantriController extends Controller
 {
@@ -14,9 +16,19 @@ class SantriController extends Controller
     {
         $status = PendaftaranStatus::from($request->validated('status'));
 
-        $santri->update([
-            'status_pendaftaran' => $status,
-        ]);
+        DB::transaction(function () use ($santri, $status): void {
+            $locked = Santri::query()->lockForUpdate()->findOrFail($santri->getKey());
+
+            if ($locked->status_pendaftaran !== PendaftaranStatus::Pending) {
+                throw ValidationException::withMessages([
+                    'status' => 'Status pendaftaran santri sudah final dan tidak dapat diubah kembali.',
+                ]);
+            }
+
+            $locked->update([
+                'status_pendaftaran' => $status,
+            ]);
+        });
 
         return redirect()
             ->route('admin.dashboard')

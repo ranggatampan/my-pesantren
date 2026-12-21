@@ -7,6 +7,7 @@ use App\Enums\PendaftaranStatus;
 use App\Enums\StatusTagihan;
 use App\Enums\StatusTransaksi;
 use App\Http\Controllers\Controller;
+use App\Models\PsbSetting;
 use App\Models\Santri;
 use App\Models\TagihanSpp;
 use App\Models\Transaction;
@@ -22,10 +23,13 @@ class DashboardController extends Controller
     public function __invoke(Request $request): View
     {
         $santris = Santri::query()->with('user')->latest()->get();
+        $psbSetting = PsbSetting::current();
 
         return view('admin.dashboard', [
             'user' => $request->user(),
             'santris' => $santris,
+            'psbSetting' => $psbSetting,
+            'stepIcons' => PsbSetting::STEP_ICONS,
             'stats' => [
                 [
                     'label' => 'Total Pendaftar',

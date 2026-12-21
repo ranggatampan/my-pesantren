@@ -6,6 +6,7 @@ use App\Enums\StatusDonasi;
 use App\Models\Campaign;
 use App\Models\KoperasiSetting;
 use App\Models\Product;
+use App\Models\PsbSetting;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 
@@ -42,6 +43,7 @@ class LandingController extends Controller
             ->all();
 
         $koperasiSetting = KoperasiSetting::current()->toFrontendConfig();
+        $psbSetting = PsbSetting::current();
 
         $authUser = auth()->user();
         $isWali = $authUser?->isWaliSantri() ?? false;
@@ -64,7 +66,13 @@ class LandingController extends Controller
         return view('landing', [
             'pesantren' => config('pesantren'),
             'stats' => [
-                ['label' => 'Santri Aktif', 'value' => '1.250', 'suffix' => '+', 'count' => 1250, 'icon' => 'users'],
+                [
+                    'label' => 'Santri Aktif',
+                    'value' => number_format($psbSetting->total_santri_pondok, 0, ',', '.'),
+                    'suffix' => '+',
+                    'count' => $psbSetting->total_santri_pondok,
+                    'icon' => 'users',
+                ],
                 ['label' => 'Pengajar & Pembina', 'value' => '86', 'suffix' => '', 'count' => 86, 'icon' => 'graduation-cap'],
                 ['label' => 'Unit Usaha Kopontren', 'value' => '12', 'suffix' => '', 'count' => 12, 'icon' => 'store'],
                 ['label' => 'Tahun Berdiri', 'value' => '1998', 'suffix' => '', 'count' => null, 'icon' => 'calendar'],
@@ -96,26 +104,10 @@ class LandingController extends Controller
             'waliWalletSaldo' => $waliWalletSaldo,
             'waliServicesLocked' => $waliServicesLocked,
             'campaigns' => $campaigns,
-            'steps' => [
-                ['title' => 'Pendaftaran Online', 'description' => 'Isi formulir pendaftaran dan unggah berkas persyaratan melalui portal PSB.', 'meta' => '±10 menit', 'icon' => 'book-open'],
-                ['title' => 'Verifikasi Berkas', 'description' => 'Panitia memeriksa kelengkapan dan keabsahan dokumen calon santri.', 'meta' => '1–2 hari kerja', 'icon' => 'shield-check'],
-                ['title' => 'Tes Seleksi', 'description' => 'Tes baca Al-Qur\'an, wawancara, dan potensi akademik bersama pembina.', 'meta' => '±90 menit', 'icon' => 'users'],
-                ['title' => 'Daftar Ulang', 'description' => 'Pelunasan administrasi, pengambilan seragam, dan orientasi santri baru.', 'meta' => '2 hari', 'icon' => 'check'],
-            ],
-            'requirements' => [
-                'Fotokopi Kartu Keluarga',
-                'Akta Kelahiran',
-                'Ijazah / Surat Keterangan Lulus',
-                'Pas foto 3×4 (4 lembar)',
-                'KTP orang tua / wali',
-                'Surat keterangan sehat',
-            ],
-            'schedule' => [
-                ['label' => 'Gelombang', 'value' => '1 (satu)'],
-                ['label' => 'Periode', 'value' => '1 November – 31 Desember 2026'],
-                ['label' => 'Kuota', 'value' => '120 santri'],
-                ['label' => 'Tes seleksi', 'value' => '10 Januari 2027'],
-            ],
+            'psb' => $psbSetting,
+            'steps' => $psbSetting->steps,
+            'requirements' => $psbSetting->requirements,
+            'schedule' => $psbSetting->scheduleRows(),
         ]);
     }
 }

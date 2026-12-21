@@ -53,10 +53,14 @@
                         Pantau status pendaftaran pada riwayat di bawah halaman ini.
                     @endif
                 </p>
-                <a href="{{ route('psb.index') }}" class="btn btn-primary px-4 py-2.5 text-xs">
-                    <x-icon name="plus" class="h-3.5 w-3.5" />
-                    Daftarkan Santri Baru
-                </a>
+                @if ($psb->is_open)
+                    <a href="{{ route('psb.index') }}" class="btn btn-primary px-4 py-2.5 text-xs">
+                        <x-icon name="plus" class="h-3.5 w-3.5" />
+                        Daftarkan Santri Baru
+                    </a>
+                @else
+                    <span class="badge bg-red-100 text-red-700">Pendaftaran PSB Ditutup</span>
+                @endif
             </div>
         </section>
     @endif
@@ -730,12 +734,22 @@
                     <x-icon name="users" class="h-3.5 w-3.5" />
                     {{ $santris->count() }} pendaftaran
                 </span>
-                <a href="{{ route('psb.index') }}" class="btn btn-primary px-4 py-2.5 text-xs">
-                    <x-icon name="plus" class="h-3.5 w-3.5" />
-                    Daftarkan Santri Baru
-                </a>
+                @if ($psb->is_open)
+                    <a href="{{ route('psb.index') }}" class="btn btn-primary px-4 py-2.5 text-xs">
+                        <x-icon name="plus" class="h-3.5 w-3.5" />
+                        Daftarkan Santri Baru
+                    </a>
+                @else
+                    <span class="badge bg-red-100 text-red-700">Pendaftaran PSB Ditutup</span>
+                @endif
             </div>
         </div>
+
+        @unless ($psb->is_open)
+            <div class="border-b border-pine-100 bg-red-50/70 px-6 py-3 text-xs font-medium text-red-700">
+                Pendaftaran Santri Baru ({{ $psb->jadwal_judul }} · {{ $psb->periode }}) saat ini sedang ditutup oleh panitia pesantren.
+            </div>
+        @endunless
 
         <div class="overflow-x-auto">
             <table class="w-full min-w-[960px] text-left text-sm">

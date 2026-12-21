@@ -79,12 +79,20 @@
             </div>
 
             <div class="absolute -right-2 top-6 hidden w-52 rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-xl shadow-emerald-900/5 sm:block lg:-right-6">
-                <div class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-pine-700">
-                    <span class="h-1.5 w-1.5 rounded-full bg-pine-500"></span>
-                    Pendaftaran dibuka
+                <div @class([
+                    'flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em]',
+                    'text-pine-700' => $psb->is_open,
+                    'text-red-700' => ! $psb->is_open,
+                ])>
+                    <span @class([
+                        'h-1.5 w-1.5 rounded-full',
+                        'bg-pine-500' => $psb->is_open,
+                        'bg-red-500' => ! $psb->is_open,
+                    ])></span>
+                    {{ $psb->is_open ? 'Pendaftaran dibuka' : 'Pendaftaran ditutup' }}
                 </div>
-                <p class="mt-2 text-sm font-semibold text-pine-950">Gelombang 1</p>
-                <p class="text-xs text-pine-900/60">1 Nov – 31 Des 2026</p>
+                <p class="mt-2 text-sm font-semibold text-pine-950">{{ $psb->heroGelombangLabel() }}</p>
+                <p class="text-xs text-pine-900/60">{{ $psb->periode }}</p>
             </div>
 
             <div class="absolute -left-2 bottom-8 w-56 rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-xl shadow-emerald-900/5 sm:-left-6 sm:bottom-10">
