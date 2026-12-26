@@ -15,15 +15,14 @@ class DonationController extends Controller
     public function __invoke(Request $request): View
     {
         $campaigns = Campaign::query()
-            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value)])
+            ->withCount([
+                'donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value),
+                'donations as all_donations_count',
+            ])
             ->orderByDesc('is_active')
             ->orderBy('batas_waktu')
             ->orderBy('judul')
             ->get();
-
-        $editing = $request->filled('edit')
-            ? Campaign::query()->find($request->integer('edit'))
-            : null;
 
         $donations = Donation::query()
             ->with(['user', 'campaign'])
@@ -40,12 +39,12 @@ class DonationController extends Controller
         return view('admin.donasi', [
             'user' => $request->user(),
             'campaigns' => $campaigns,
-            'editing' => $editing,
             'donations' => $donations,
             'pendingDonations' => $pendingDonations,
             'ikonOptions' => CampaignRequest::IKON,
             'summary' => [
                 'campaignAktif' => $campaigns->filter(fn (Campaign $campaign) => $campaign->isOpen())->count(),
+                'campaignTercapai' => $campaigns->filter(fn (Campaign $campaign) => $campaign->isOpen() && $campaign->isTargetReached())->count(),
                 'totalTerkumpul' => (int) Campaign::query()->sum('terkumpul'),
                 'donasiBerhasil' => Donation::query()->where('status', StatusDonasi::Terverifikasi->value)->count(),
                 'menungguVerifikasi' => $pendingDonations->count(),

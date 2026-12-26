@@ -240,6 +240,8 @@
         $isCreateError = $errors->any() && old('_form') === 'create_product';
         $isEditError = $errors->any() && old('_form') === 'edit_product';
         $editTargetId = $isEditError ? (int) old('edit_product_id') : ($editing?->id ?? 0);
+        $editTargetProduct = $editing ?? ($editTargetId > 0 ? $products->firstWhere('id', $editTargetId) : null);
+        $editTargetImageUrl = $editTargetProduct?->gambarUrl();
         $editActionUrl = $editTargetId > 0 ? route('admin.koperasi.update', $editTargetId) : '';
         $shouldOpenEditModal = $isEditError || $editing !== null;
     @endphp
@@ -259,6 +261,7 @@
         <form
             method="POST"
             action="{{ route('admin.koperasi.store') }}"
+            enctype="multipart/form-data"
             class="grid gap-5 px-6 py-6 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto] xl:items-end"
         >
             @csrf
@@ -375,6 +378,52 @@
                 >
                 Produk aktif
             </label>
+
+            <div class="rounded-2xl border border-dashed border-pine-200 bg-pine-50/40 p-4 sm:col-span-2 xl:col-span-4">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+                    <div class="h-16 w-20 shrink-0 overflow-hidden rounded-xl border border-pine-200 bg-white">
+                        <img
+                            src=""
+                            alt="Pratinjau foto produk baru"
+                            data-create-image-preview
+                            class="hidden h-full w-full object-cover"
+                        >
+                        <span
+                            data-create-image-placeholder
+                            class="grid h-full w-full place-items-center text-pine-700/70"
+                            aria-hidden="true"
+                        >
+                            <x-icon name="shopping-bag" class="h-6 w-6" />
+                        </span>
+                    </div>
+
+                    <div class="min-w-0 flex-1">
+                        <label for="create_gambar" class="mb-1.5 block text-sm font-semibold text-pine-900">Foto produk</label>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <input
+                                id="create_gambar"
+                                name="gambar"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                class="block w-full max-w-sm text-xs text-pine-900/75 file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-pine-900 file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-white file:transition hover:file:bg-pine-800"
+                            >
+                            <button
+                                type="button"
+                                data-create-image-reset
+                                class="hidden rounded-full border border-pine-200 bg-white px-3 py-1 text-[11px] font-semibold text-pine-700 transition hover:bg-pine-50"
+                            >
+                                Batal pilih
+                            </button>
+                        </div>
+                        <p class="mt-1.5 text-xs text-pine-900/55">Opsional · Format JPG, PNG, atau WEBP, maks. 2 MB (disarankan rasio 4:3).</p>
+                        @if ($isCreateError)
+                            @error('gambar')
+                                <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                            @enderror
+                        @endif
+                    </div>
+                </div>
+            </div>
         </form>
     </section>
 
@@ -405,10 +454,26 @@
                     @forelse ($products as $product)
                         <tr class="transition hover:bg-pine-50/40">
                             <td class="px-6 py-4">
-                                <p class="font-semibold text-pine-950">{{ $product->nama_produk }}</p>
-                                @if ($product->deskripsi)
-                                    <p class="mt-0.5 line-clamp-1 text-xs text-pine-900/50">{{ $product->deskripsi }}</p>
-                                @endif
+                                <div class="flex items-center gap-3">
+                                    @if ($product->gambarUrl())
+                                        <img
+                                            src="{{ $product->gambarUrl() }}"
+                                            alt="Foto {{ $product->nama_produk }}"
+                                            class="h-12 w-12 shrink-0 rounded-xl border border-pine-100 object-cover"
+                                            loading="lazy"
+                                        >
+                                    @else
+                                        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-pine-100 bg-pine-50 text-pine-700" aria-hidden="true">
+                                            <x-icon :name="$product->ikon ?: 'shopping-bag'" class="h-5 w-5" />
+                                        </span>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-pine-950">{{ $product->nama_produk }}</p>
+                                        @if ($product->deskripsi)
+                                            <p class="mt-0.5 line-clamp-1 text-xs text-pine-900/50">{{ $product->deskripsi }}</p>
+                                        @endif
+                                    </div>
+                                </div>
                             </td>
                             <td class="px-6 py-4 font-semibold text-pine-950">
                                 <x-rupiah :value="$product->harga" />
@@ -437,6 +502,7 @@
                                         data-product-harga="{{ $product->harga }}"
                                         data-product-stok="{{ $product->stok }}"
                                         data-product-deskripsi="{{ $product->deskripsi ?? '' }}"
+                                        data-product-image="{{ $product->gambarUrl() ?? '' }}"
                                         data-product-active="{{ $product->is_active ? '1' : '0' }}"
                                         class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-700 transition hover:border-pine-300 hover:bg-pine-50"
                                     >
@@ -711,6 +777,7 @@
         class="fixed inset-0 z-[80] hidden items-center justify-center p-4"
         data-edit-product-modal
         data-edit-open-on-load="{{ $shouldOpenEditModal ? 'true' : 'false' }}"
+        data-edit-product-image="{{ $editTargetImageUrl ?? '' }}"
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-product-modal-title"
@@ -721,14 +788,14 @@
                 <div>
                     <p class="eyebrow">Manajemen Katalog</p>
                     <h3 id="edit-product-modal-title" class="mt-2 text-lg font-semibold text-pine-950">Edit Produk Kopontren</h3>
-                    <p class="mt-0.5 text-xs text-pine-900/60">Perbarui nama, harga, stok, deskripsi, atau status aktif produk.</p>
+                    <p class="mt-0.5 text-xs text-pine-900/60">Perbarui nama, harga, stok, deskripsi, foto, atau status aktif produk.</p>
                 </div>
                 <button type="button" data-edit-product-close class="grid h-9 w-9 place-items-center rounded-full border border-pine-100 text-pine-700 hover:bg-pine-50" aria-label="Tutup modal edit produk">
                     <x-icon name="close" class="h-4 w-4" />
                 </button>
             </div>
 
-            <form method="POST" action="{{ $editActionUrl }}" data-edit-product-form class="mt-5 space-y-4">
+            <form method="POST" action="{{ $editActionUrl }}" enctype="multipart/form-data" data-edit-product-form class="mt-5 space-y-4">
                 @csrf
                 @method('PATCH')
                 <input type="hidden" name="_form" value="edit_product">
@@ -809,6 +876,59 @@
                             <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
                         @enderror
                     @endif
+                </div>
+
+                <div class="rounded-2xl border border-dashed border-pine-200 bg-pine-50/40 p-4">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                        <div class="h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-pine-200 bg-white">
+                            <img
+                                id="edit_gambar_preview"
+                                src="{{ $editTargetImageUrl ?? '' }}"
+                                alt="Pratinjau foto produk"
+                                @class(['h-full w-full object-cover', 'hidden' => ! $editTargetImageUrl])
+                            >
+                            <span
+                                id="edit_gambar_placeholder"
+                                @class(['grid h-full w-full place-items-center text-pine-700/70', 'hidden' => (bool) $editTargetImageUrl])
+                                aria-hidden="true"
+                            >
+                                <x-icon name="shopping-bag" class="h-6 w-6" />
+                            </span>
+                        </div>
+
+                        <div class="min-w-0 flex-1 space-y-2">
+                            <label for="edit_gambar" class="block text-sm font-semibold text-pine-900">Foto produk</label>
+                            <input
+                                id="edit_gambar"
+                                name="gambar"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                class="block w-full text-xs text-pine-900/75 file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-pine-900 file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-white file:transition hover:file:bg-pine-800"
+                            >
+                            <p class="text-[11px] text-pine-900/55">Kosongkan bila tidak mengganti foto. Format JPG, PNG, atau WEBP, maks. 2 MB.</p>
+                            @if ($isEditError)
+                                @error('gambar')
+                                    <p class="text-xs font-medium text-red-600">{{ $message }}</p>
+                                @enderror
+                            @endif
+
+                            <label
+                                data-edit-remove-image-wrap
+                                @class(['flex items-center gap-2 pt-0.5 text-xs font-medium text-red-700', 'hidden' => ! $editTargetImageUrl])
+                            >
+                                <input type="hidden" name="hapus_gambar" value="0">
+                                <input
+                                    id="edit_hapus_gambar"
+                                    type="checkbox"
+                                    name="hapus_gambar"
+                                    value="1"
+                                    @checked($isEditError && (bool) old('hapus_gambar'))
+                                    class="h-3.5 w-3.5 rounded border-red-300 text-red-600 focus:ring-red-500"
+                                >
+                                Hapus foto produk saat ini (kembali ke ikon bawaan)
+                            </label>
+                        </div>
+                    </div>
                 </div>
 
                 <label class="flex items-center gap-2 text-sm font-medium text-pine-900/80">
@@ -971,6 +1091,51 @@
 
             syncPromoUI();
 
+            const createGambarInput = document.getElementById('create_gambar');
+            const createImagePreview = document.querySelector('[data-create-image-preview]');
+            const createImagePlaceholder = document.querySelector('[data-create-image-placeholder]');
+            const createImageReset = document.querySelector('[data-create-image-reset]');
+            let createObjectUrl = null;
+
+            const resetCreateImagePreview = () => {
+                if (createObjectUrl) {
+                    URL.revokeObjectURL(createObjectUrl);
+                    createObjectUrl = null;
+                }
+
+                if (createGambarInput) createGambarInput.value = '';
+                if (createImagePreview) {
+                    createImagePreview.removeAttribute('src');
+                    createImagePreview.classList.add('hidden');
+                }
+                createImagePlaceholder?.classList.remove('hidden');
+                createImageReset?.classList.add('hidden');
+            };
+
+            createGambarInput?.addEventListener('change', () => {
+                const file = createGambarInput.files?.[0];
+
+                if (!file) {
+                    resetCreateImagePreview();
+                    return;
+                }
+
+                if (createObjectUrl) {
+                    URL.revokeObjectURL(createObjectUrl);
+                }
+
+                createObjectUrl = URL.createObjectURL(file);
+
+                if (createImagePreview) {
+                    createImagePreview.src = createObjectUrl;
+                    createImagePreview.classList.remove('hidden');
+                }
+                createImagePlaceholder?.classList.add('hidden');
+                createImageReset?.classList.remove('hidden');
+            });
+
+            createImageReset?.addEventListener('click', resetCreateImagePreview);
+
             const rejectModal = document.querySelector('[data-reject-modal]');
 
             if (rejectModal) {
@@ -1011,7 +1176,37 @@
                 const editHargaInput = editProductModal.querySelector('#edit_harga');
                 const editStokInput = editProductModal.querySelector('#edit_stok');
                 const editDeskripsiInput = editProductModal.querySelector('#edit_deskripsi');
+                const editGambarInput = editProductModal.querySelector('#edit_gambar');
+                const editGambarPreview = editProductModal.querySelector('#edit_gambar_preview');
+                const editGambarPlaceholder = editProductModal.querySelector('#edit_gambar_placeholder');
+                const editRemoveImageWrap = editProductModal.querySelector('[data-edit-remove-image-wrap]');
+                const editHapusGambarInput = editProductModal.querySelector('#edit_hapus_gambar');
                 const editActiveInput = editProductModal.querySelector('#edit_is_active');
+                let currentEditImageUrl = editProductModal.dataset.editProductImage || '';
+                let editObjectUrl = null;
+
+                const revokeEditObjectUrl = () => {
+                    if (editObjectUrl) {
+                        URL.revokeObjectURL(editObjectUrl);
+                        editObjectUrl = null;
+                    }
+                };
+
+                const renderEditImagePreview = (url) => {
+                    if (url) {
+                        if (editGambarPreview) {
+                            editGambarPreview.src = url;
+                            editGambarPreview.classList.remove('hidden');
+                        }
+                        editGambarPlaceholder?.classList.add('hidden');
+                    } else {
+                        if (editGambarPreview) {
+                            editGambarPreview.removeAttribute('src');
+                            editGambarPreview.classList.add('hidden');
+                        }
+                        editGambarPlaceholder?.classList.remove('hidden');
+                    }
+                };
 
                 const openEditProductModal = () => {
                     editProductModal.classList.remove('hidden');
@@ -1021,19 +1216,54 @@
                 };
 
                 const closeEditProductModal = () => {
+                    revokeEditObjectUrl();
                     editProductModal.classList.add('hidden');
                     editProductModal.classList.remove('flex');
                     document.body.style.overflow = '';
                 };
 
+                editGambarInput?.addEventListener('change', () => {
+                    const file = editGambarInput.files?.[0];
+                    revokeEditObjectUrl();
+
+                    if (!file) {
+                        renderEditImagePreview(editHapusGambarInput?.checked ? '' : currentEditImageUrl);
+                        return;
+                    }
+
+                    if (editHapusGambarInput) {
+                        editHapusGambarInput.checked = false;
+                    }
+
+                    editObjectUrl = URL.createObjectURL(file);
+                    renderEditImagePreview(editObjectUrl);
+                });
+
+                editHapusGambarInput?.addEventListener('change', () => {
+                    if (editHapusGambarInput.checked) {
+                        revokeEditObjectUrl();
+                        if (editGambarInput) editGambarInput.value = '';
+                        renderEditImagePreview('');
+                    } else {
+                        renderEditImagePreview(currentEditImageUrl);
+                    }
+                });
+
                 document.querySelectorAll('[data-edit-product-trigger]').forEach((button) => {
                     button.addEventListener('click', () => {
+                        revokeEditObjectUrl();
+                        currentEditImageUrl = button.dataset.productImage || '';
+
                         if (editForm) editForm.action = button.dataset.productAction || '';
                         if (editIdInput) editIdInput.value = button.dataset.productId || '';
                         if (editNamaInput) editNamaInput.value = button.dataset.productName || '';
                         if (editHargaInput) editHargaInput.value = button.dataset.productHarga || '';
                         if (editStokInput) editStokInput.value = button.dataset.productStok || '';
                         if (editDeskripsiInput) editDeskripsiInput.value = button.dataset.productDeskripsi || '';
+                        if (editGambarInput) editGambarInput.value = '';
+                        if (editHapusGambarInput) editHapusGambarInput.checked = false;
+                        editRemoveImageWrap?.classList.toggle('hidden', !currentEditImageUrl);
+                        renderEditImagePreview(currentEditImageUrl);
                         if (editActiveInput) editActiveInput.checked = button.dataset.productActive === '1';
 
                         openEditProductModal();
@@ -1052,6 +1282,9 @@
                 });
 
                 if (editProductModal.dataset.editOpenOnLoad === 'true') {
+                    if (editHapusGambarInput?.checked) {
+                        renderEditImagePreview('');
+                    }
                     openEditProductModal();
                 }
             }

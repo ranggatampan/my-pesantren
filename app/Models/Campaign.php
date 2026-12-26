@@ -53,9 +53,19 @@ class Campaign extends Model
         return max(0, (int) now()->startOfDay()->diffInDays($this->batas_waktu->copy()->startOfDay(), false));
     }
 
+    public function isExpired(): bool
+    {
+        return $this->batas_waktu->toDateString() < now()->toDateString();
+    }
+
+    public function isTargetReached(): bool
+    {
+        return $this->target_dana > 0 && $this->terkumpul >= $this->target_dana;
+    }
+
     public function isOpen(): bool
     {
         return $this->is_active
-            && $this->batas_waktu->toDateString() >= now()->toDateString();
+            && ! $this->isExpired();
     }
 }

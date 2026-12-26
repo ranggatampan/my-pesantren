@@ -8,8 +8,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['nama_produk', 'kategori', 'deskripsi', 'harga', 'satuan', 'ikon', 'badge', 'stok', 'is_active'])]
+#[Fillable(['nama_produk', 'kategori', 'deskripsi', 'harga', 'satuan', 'ikon', 'badge', 'gambar', 'stok', 'is_active'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -37,8 +39,20 @@ class Product extends Model
         $query->where('is_active', true)->where('stok', '>', 0);
     }
 
+    public function gambarUrl(): ?string
+    {
+        if (! $this->gambar) {
+            return null;
+        }
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+
+        return $disk->url($this->gambar);
+    }
+
     /**
-     * @return array{id: int, name: string, category: string, description: string, price: int, unit: string, badge: ?string, icon: string, stok: int, tint_from: string, tint_to: string}
+     * @return array{id: int, name: string, category: string, description: string, price: int, unit: string, badge: ?string, icon: string, image: ?string, stok: int, tint_from: string, tint_to: string}
      */
     public function toLandingCard(): array
     {
@@ -62,6 +76,7 @@ class Product extends Model
             'unit' => $this->satuan ?: 'pcs',
             'badge' => $this->badge,
             'icon' => $icon,
+            'image' => $this->gambarUrl(),
             'stok' => $this->stok,
             'tint_from' => $tintFrom,
             'tint_to' => $tintTo,

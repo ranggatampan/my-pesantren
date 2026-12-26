@@ -589,6 +589,12 @@
                                     <x-icon :name="$campaign->ikon" class="h-5 w-5" />
                                 </span>
                                 <span class="badge bg-pine-50 text-pine-700">{{ $campaign->kategori }}</span>
+                                @if ($campaign->isTargetReached())
+    <span class="badge bg-emerald-600 text-white">
+        <x-icon name="check" class="h-3 w-3" />
+        Tercapai
+    </span>
+@endif
                             </div>
                             <span class="inline-flex items-center gap-1.5 rounded-full bg-sand-100 px-3 py-1 text-[11px] font-semibold text-sand-600">
                                 <x-icon name="clock" class="h-3.5 w-3.5" />
@@ -618,6 +624,11 @@
                             </div>
                             <p class="mt-2 text-[11px] text-pine-900/50">
                                 Terkumpul dari target <x-rupiah :value="$campaign->target_dana" />
+                                    @if ($campaign->isTargetReached())
+    <p class="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1.5 text-[11px] leading-relaxed text-emerald-900">
+        Target awal tercapai &mdash; kelebihan donasi dialokasikan untuk kebutuhan pendukung atau program serupa.
+    </p>
+@endif
                             </p>
                         </div>
 

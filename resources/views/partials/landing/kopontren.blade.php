@@ -74,23 +74,33 @@
                 @foreach ($products as $product)
                     <article class="group reveal flex w-[270px] shrink-0 snap-start flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-white/10 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-emerald-900/20 sm:w-[290px]">
                         <div class="relative flex aspect-[4/3] items-center justify-center overflow-hidden" style="background-image: linear-gradient(135deg, {{ $product['tint_from'] }}, {{ $product['tint_to'] }});">
-                            <div class="absolute inset-0 opacity-40" aria-hidden="true">
-                                <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full border border-pine-900/15"></div>
-                                <div class="absolute -bottom-10 -left-6 h-32 w-32 rounded-full border border-pine-900/10"></div>
-                            </div>
+                            @if (! empty($product['image']))
+                                <img
+                                    src="{{ $product['image'] }}"
+                                    alt="{{ $product['name'] }}"
+                                    class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                    loading="lazy"
+                                >
+                                <div class="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-pine-950/35 to-transparent" aria-hidden="true"></div>
+                            @else
+                                <div class="absolute inset-0 opacity-40" aria-hidden="true">
+                                    <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full border border-pine-900/15"></div>
+                                    <div class="absolute -bottom-10 -left-6 h-32 w-32 rounded-full border border-pine-900/10"></div>
+                                </div>
+
+                                <span class="relative grid h-24 w-24 place-items-center rounded-full bg-white/55 text-pine-900/70 ring-1 ring-white/70 transition duration-500 group-hover:scale-105">
+                                    <x-icon :name="$product['icon']" class="h-11 w-11" />
+                                </span>
+                            @endif
 
                             @if ($product['badge'])
-                                <span class="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-pine-800 shadow-sm">
+                                <span class="absolute left-3 top-3 z-10 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-pine-800 shadow-sm backdrop-blur-sm">
                                     {{ $product['badge'] }}
                                 </span>
                             @endif
 
-                            <span class="absolute right-3 top-3 rounded-full bg-pine-950/80 px-2.5 py-1 text-[10px] font-semibold text-white">
+                            <span class="absolute right-3 top-3 z-10 rounded-full bg-pine-950/80 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm">
                                 Stok {{ $product['stok'] }}
-                            </span>
-
-                            <span class="relative grid h-24 w-24 place-items-center rounded-full bg-white/55 text-pine-900/70 ring-1 ring-white/70 transition duration-500 group-hover:scale-105">
-                                <x-icon :name="$product['icon']" class="h-11 w-11" />
                             </span>
                         </div>
 

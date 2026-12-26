@@ -72,6 +72,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/donasi', [AdminCampaignController::class, 'store'])->name('donasi.store');
     Route::patch('/donasi/{campaign}', [AdminCampaignController::class, 'update'])->name('donasi.update');
     Route::patch('/donasi/{campaign}/tutup', [AdminCampaignController::class, 'close'])->name('donasi.close');
+    Route::patch('/donasi/{campaign}/aktifkan', [AdminCampaignController::class, 'activate'])->name('donasi.activate');
+    Route::delete('/donasi/{campaign}', [AdminCampaignController::class, 'destroy'])->name('donasi.destroy');
     Route::patch('/donasi/{donation}/verifikasi', [AdminDonationVerificationController::class, 'verify'])->name('donasi.verifikasi');
     Route::patch('/donasi/{donation}/tolak', [AdminDonationVerificationController::class, 'reject'])->name('donasi.tolak');
 });

@@ -7,7 +7,9 @@ use App\Models\Campaign;
 use App\Models\KoperasiSetting;
 use App\Models\Product;
 use App\Models\PsbSetting;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 class LandingController extends Controller
@@ -31,6 +33,7 @@ class LandingController extends Controller
                 'days_left' => $campaign->daysLeft(),
                 'icon' => $campaign->ikon,
                 'percentage' => $campaign->progressPercentage(),
+                'is_target_reached' => $campaign->isTargetReached(),
             ])
             ->all();
 
@@ -45,7 +48,8 @@ class LandingController extends Controller
         $koperasiSetting = KoperasiSetting::current()->toFrontendConfig();
         $psbSetting = PsbSetting::current();
 
-        $authUser = auth()->user();
+        /** @var User|null $authUser */
+        $authUser = Auth::user();
         $isWali = $authUser?->isWaliSantri() ?? false;
         $waliSantris = $isWali
             ? $authUser->santris()

@@ -50,16 +50,24 @@
                             </span>
                             <span class="badge bg-pine-50 text-pine-700 ring-1 ring-pine-100">{{ $campaign['tag'] }}</span>
                         </div>
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-sand-100 px-3 py-1 text-[11px] font-semibold text-sand-600">
-                            <x-icon name="clock" class="h-3.5 w-3.5" />
-                            {{ $campaign['days_left'] }} hari lagi
-                        </span>
+                        <div class="flex flex-wrap items-center justify-end gap-1.5">
+                            @if ($campaign['is_target_reached'])
+                                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-semibold text-white">
+                                    <x-icon name="check" class="h-3.5 w-3.5" />
+                                    Tercapai
+                                </span>
+                            @endif
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-sand-100 px-3 py-1 text-[11px] font-semibold text-sand-600">
+                                <x-icon name="clock" class="h-3.5 w-3.5" />
+                                {{ $campaign['days_left'] }} hari lagi
+                            </span>
+                        </div>
                     </div>
 
                     <h3 class="mt-6 font-serif text-xl font-semibold tracking-tight text-pine-950">{{ $campaign['title'] }}</h3>
                     <p class="mt-2 text-sm leading-relaxed text-pine-900/65">{{ $campaign['summary'] }}</p>
 
-                    <div class="mt-6">
+                    <div class="mb-5 mt-6">
                         <div class="flex items-end justify-between gap-4">
                             <p class="text-lg font-semibold tracking-tight text-pine-950">
                                 Rp {{ number_format($campaign['raised'], 0, ',', '.') }}
@@ -79,6 +87,11 @@
                         <p class="mt-2 text-xs text-pine-900/55">
                             Terkumpul dari target Rp {{ number_format($campaign['target'], 0, ',', '.') }}
                         </p>
+                        @if ($campaign['is_target_reached'])
+                            <p class="mt-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-[11px] leading-relaxed text-emerald-900">
+                                Target awal tercapai &mdash; kelebihan donasi tetap dibuka hingga batas waktu dan dialokasikan untuk kebutuhan pendukung atau program serupa.
+                            </p>
+                        @endif
                     </div>
 
                     <div class="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-emerald-900/10 pt-6">

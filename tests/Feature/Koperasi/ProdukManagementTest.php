@@ -6,7 +6,10 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProdukManagementTest extends TestCase
@@ -209,5 +212,155 @@ class ProdukManagementTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertFalse($product->fresh()->is_active);
+    }
+
+    public function test_admin_can_upload_product_photo_when_creating_and_it_renders_on_landing(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->from(route('admin.koperasi.index'))
+            ->post(route('admin.koperasi.store'), [
+                '_form' => 'create_product',
+                'nama_produk' => 'Madu Randu Asli',
+                'deskripsi' => 'Madu murni kemasan kaca.',
+                'harga' => 95000,
+                'stok' => 10,
+                'is_active' => '1',
+                'gambar' => UploadedFile::fake()->image('madu.jpg', 800, 600),
+            ])
+            ->assertRedirect(route('admin.koperasi.index'))
+            ->assertSessionHas('success');
+
+        $product = Product::query()->where('nama_produk', 'Madu Randu Asli')->firstOrFail();
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+
+        $this->assertNotNull($product->gambar);
+        $disk->assertExists($product->gambar);
+
+        $this->actingAs($admin)
+            ->get(route('admin.koperasi.index'))
+            ->assertOk()
+            ->assertSee($product->gambarUrl(), false);
+
+        $this->get(route('landing'))
+            ->assertOk()
+            ->assertSee($product->gambarUrl(), false);
+    }
+
+    public function test_admin_can_replace_and_remove_product_photo_cleaning_old_file(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->admin()->create();
+        $oldPath = UploadedFile::fake()->image('lama.jpg', 600, 450)->store('koperasi/produk', 'public');
+
+        $product = Product::factory()->create([
+            'nama_produk' => 'Peci Rajut',
+            'gambar' => $oldPath,
+        ]);
+
+        // Replace with a new image
+        $this->actingAs($admin)
+            ->from(route('admin.koperasi.index'))
+            ->patch(route('admin.koperasi.update', $product), [
+                '_form' => 'edit_product',
+                'edit_product_id' => $product->id,
+                'nama_produk' => 'Peci Rajut Premium',
+                'harga' => 45000,
+                'stok' => 12,
+                'is_active' => '1',
+                'gambar' => UploadedFile::fake()->image('baru.png', 800, 600),
+            ])
+            ->assertRedirect(route('admin.koperasi.index'))
+            ->assertSessionHas('success');
+
+        $newPath = $product->fresh()->gambar;
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+
+        $this->assertNotNull($newPath);
+        $this->assertNotSame($oldPath, $newPath);
+        $disk->assertMissing($oldPath);
+        $disk->assertExists($newPath);
+
+        // Remove photo back to default icon
+        $this->actingAs($admin)
+            ->from(route('admin.koperasi.index'))
+            ->patch(route('admin.koperasi.update', $product), [
+                '_form' => 'edit_product',
+                'edit_product_id' => $product->id,
+                'nama_produk' => 'Peci Rajut Premium',
+                'harga' => 45000,
+                'stok' => 12,
+                'is_active' => '1',
+                'hapus_gambar' => '1',
+            ])
+            ->assertRedirect(route('admin.koperasi.index'))
+            ->assertSessionHas('success');
+
+        $this->assertNull($product->fresh()->gambar);
+        $disk->assertMissing($newPath);
+    }
+
+    public function test_deleting_product_removes_photo_only_when_no_order_history(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->admin()->create();
+
+        $pathWithoutOrder = UploadedFile::fake()->image('hapus.jpg', 400, 300)->store('koperasi/produk', 'public');
+        $productWithoutOrder = Product::factory()->create(['gambar' => $pathWithoutOrder]);
+
+        $pathWithOrder = UploadedFile::fake()->image('simpan.jpg', 400, 300)->store('koperasi/produk', 'public');
+        $productWithOrder = Product::factory()->create(['gambar' => $pathWithOrder]);
+        OrderItem::factory()->create([
+            'order_id' => Order::factory(),
+            'product_id' => $productWithOrder->id,
+        ]);
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+
+        $this->actingAs($admin)->delete(route('admin.koperasi.destroy', $productWithoutOrder));
+        $this->assertDatabaseMissing('products', ['id' => $productWithoutOrder->id]);
+        $disk->assertMissing($pathWithoutOrder);
+
+        $this->actingAs($admin)->delete(route('admin.koperasi.destroy', $productWithOrder));
+        $this->assertDatabaseHas('products', ['id' => $productWithOrder->id, 'is_active' => false]);
+        $disk->assertExists($pathWithOrder);
+    }
+
+    public function test_product_photo_validation_rejects_invalid_mime_and_oversized_file(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->from(route('admin.koperasi.index'))
+            ->post(route('admin.koperasi.store'), [
+                '_form' => 'create_product',
+                'nama_produk' => 'Produk File Salah',
+                'harga' => 20000,
+                'stok' => 5,
+                'gambar' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors('gambar');
+
+        $this->actingAs($admin)
+            ->from(route('admin.koperasi.index'))
+            ->post(route('admin.koperasi.store'), [
+                '_form' => 'create_product',
+                'nama_produk' => 'Produk Terlalu Besar',
+                'harga' => 20000,
+                'stok' => 5,
+                'gambar' => UploadedFile::fake()->image('besar.jpg')->size(2500),
+            ])
+            ->assertSessionHasErrors('gambar');
+
+        $this->assertDatabaseCount('products', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
     }
 }

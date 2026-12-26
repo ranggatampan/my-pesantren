@@ -24,6 +24,8 @@ class ProdukRequest extends FormRequest
             'satuan' => ['nullable', 'string', 'max:40'],
             'ikon' => ['nullable', 'string', 'max:40'],
             'badge' => ['nullable', 'string', 'max:40'],
+            'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'hapus_gambar' => ['sometimes', 'boolean'],
             'stok' => ['required', 'integer', 'min:0', 'max:100000'],
             'is_active' => ['sometimes', 'boolean'],
         ];
@@ -42,6 +44,9 @@ class ProdukRequest extends FormRequest
             'harga.max' => 'Harga maksimal Rp 10.000.000.',
             'stok.required' => 'Stok produk wajib diisi.',
             'stok.min' => 'Stok tidak boleh negatif.',
+            'gambar.image' => 'File foto produk harus berupa gambar.',
+            'gambar.mimes' => 'Format foto produk harus JPG, JPEG, PNG, atau WEBP.',
+            'gambar.max' => 'Ukuran foto produk maksimal 2 MB.',
         ];
     }
 }

@@ -85,6 +85,9 @@
                 <x-icon name="shield-check" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 {{ config('pesantren.payment.public_note') }}
             </p>
+            <p class="mt-2 text-[11px] leading-relaxed text-pine-900/55">
+                Jika target awal campaign telah tercapai, kelebihan donasi tetap dialokasikan untuk kebutuhan pendukung atau program serupa pesantren.
+            </p>
         </div>
 
         <form method="POST" action="{{ route('donasi.publik.store') }}" enctype="multipart/form-data" class="mt-5 grid gap-4 sm:grid-cols-2">
