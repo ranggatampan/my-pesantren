@@ -8,8 +8,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
-#[Fillable(['judul', 'deskripsi', 'target_dana', 'terkumpul', 'batas_waktu', 'is_active', 'kategori', 'ikon'])]
+#[Fillable(['judul', 'deskripsi', 'target_dana', 'terkumpul', 'batas_waktu', 'is_active', 'kategori', 'ikon', 'gambar'])]
 class Campaign extends Model
 {
     /** @use HasFactory<CampaignFactory> */
@@ -37,6 +40,18 @@ class Campaign extends Model
     {
         $query->where('is_active', true)
             ->whereDate('batas_waktu', '>=', now()->toDateString());
+    }
+
+    public function gambarUrl(): ?string
+    {
+        if (! $this->gambar) {
+            return null;
+        }
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+
+        return $disk->url($this->gambar);
     }
 
     public function progressPercentage(): int
@@ -67,5 +82,26 @@ class Campaign extends Model
     {
         return $this->is_active
             && ! $this->isExpired();
+    }
+
+    /**
+     * @return array{id: int, title: string, summary: string, tag: string, raised: int, target: int, donors: int, days_left: int, icon: string, image: ?string, percentage: int, is_target_reached: bool}
+     */
+    public function toLandingCard(): array
+    {
+        return [
+            'id' => $this->id,
+            'title' => $this->judul,
+            'summary' => Str::limit($this->deskripsi, 140),
+            'tag' => $this->kategori,
+            'raised' => $this->terkumpul,
+            'target' => $this->target_dana,
+            'donors' => (int) ($this->donors_count ?? 0),
+            'days_left' => $this->daysLeft(),
+            'icon' => $this->ikon,
+            'image' => $this->gambarUrl(),
+            'percentage' => $this->progressPercentage(),
+            'is_target_reached' => $this->isTargetReached(),
+        ];
     }
 }

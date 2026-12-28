@@ -59,6 +59,7 @@
         @include('partials.landing.profil')
         @include('partials.landing.kopontren')
         @include('partials.landing.donasi')
+        @include('partials.landing.kalender')
         @include('partials.landing.psb')
     </main>
 

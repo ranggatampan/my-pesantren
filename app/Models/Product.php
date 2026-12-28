@@ -71,7 +71,7 @@ class Product extends Model
             'id' => $this->id,
             'name' => $this->nama_produk,
             'category' => $this->kategori ?: 'Produk Kopontren',
-            'description' => $this->deskripsi ?: 'Produk resmi koperasi Pondok Pesantren Al-Hikmah.',
+            'description' => $this->deskripsi ?: 'Produk resmi koperasi Pondok Pesantren Al-Hamdan.',
             'price' => $this->harga,
             'unit' => $this->satuan ?: 'pcs',
             'badge' => $this->badge,

@@ -34,6 +34,8 @@ class CampaignRequest extends FormRequest
             ]),
             'kategori' => ['nullable', 'string', 'max:40'],
             'ikon' => ['nullable', 'string', Rule::in(self::IKON)],
+            'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'hapus_gambar' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }
@@ -53,6 +55,9 @@ class CampaignRequest extends FormRequest
             'batas_waktu.required' => 'Batas waktu campaign wajib diisi.',
             'batas_waktu.after_or_equal' => 'Batas waktu campaign tidak boleh sebelum hari ini.',
             'ikon.in' => 'Ikon campaign tidak valid.',
+            'gambar.image' => 'File foto campaign harus berupa gambar.',
+            'gambar.mimes' => 'Format foto campaign harus JPG, JPEG, PNG, atau WEBP.',
+            'gambar.max' => 'Ukuran foto campaign maksimal 2 MB.',
         ];
     }
 }

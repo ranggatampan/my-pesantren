@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\StatusDonasi;
+use App\Models\AcademicCalendarSetting;
+use App\Models\AcademicEvent;
 use App\Models\Campaign;
 use App\Models\KoperasiSetting;
 use App\Models\Product;
@@ -10,31 +12,20 @@ use App\Models\PsbSetting;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class LandingController extends Controller
 {
     public function __invoke(): View
     {
-        $campaigns = Campaign::query()
-            ->aktif()
+        $activeCampaignsQuery = Campaign::query()->aktif();
+        $activeCampaignsCount = (clone $activeCampaignsQuery)->count();
+
+        $campaigns = $activeCampaignsQuery
             ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value)])
             ->latest()
-            ->limit(2)
+            ->limit(3)
             ->get()
-            ->map(fn (Campaign $campaign): array => [
-                'id' => $campaign->id,
-                'title' => $campaign->judul,
-                'summary' => Str::limit($campaign->deskripsi, 140),
-                'tag' => $campaign->kategori,
-                'raised' => $campaign->terkumpul,
-                'target' => $campaign->target_dana,
-                'donors' => $campaign->donors_count,
-                'days_left' => $campaign->daysLeft(),
-                'icon' => $campaign->ikon,
-                'percentage' => $campaign->progressPercentage(),
-                'is_target_reached' => $campaign->isTargetReached(),
-            ])
+            ->map(fn (Campaign $campaign): array => $campaign->toLandingCard())
             ->all();
 
         $products = Product::query()
@@ -82,10 +73,10 @@ class LandingController extends Controller
                 ['label' => 'Tahun Berdiri', 'value' => '1998', 'suffix' => '', 'count' => null, 'icon' => 'calendar'],
             ],
             'about' => [
-                'Pondok Pesantren Al-Hikmah berdiri sejak 1998 sebagai pesantren modern yang memadukan kurikulum nasional, pendidikan diniyah, dan pembinaan tahfidz Al-Qur\'an dalam satu ekosistem asrama yang utuh.',
+                'Pondok Pesantren Al-Hamdan berdiri sejak 1998 sebagai pesantren modern yang memadukan kurikulum nasional, pendidikan diniyah, dan pembinaan tahfidz Al-Qur\'an dalam satu ekosistem asrama yang utuh.',
                 'Kami percaya pendidikan terbaik lahir dari keteladanan. Karena itu setiap santri didampingi pembina 24 jam, dilibatkan dalam kegiatan sosial, dan dilatih mandiri melalui unit usaha Kopontren yang dikelola bersama.',
             ],
-            'vision' => 'Menjadi pesantren rujukan di Jawa Barat yang melahirkan generasi Qur\'ani, berakhlak mulia, dan mandiri secara ekonomi pada tahun 2035.',
+            'vision' => 'Menjadi pesantren rujukan di Jawa Tengah yang melahirkan generasi Qur\'ani, berakhlak mulia, dan mandiri secara ekonomi pada tahun 2035.',
             'missions' => [
                 'Menyelenggarakan pendidikan diniyah dan kurikulum nasional yang seimbang antara ilmu, adab, dan keterampilan.',
                 'Membina tahfidz Al-Qur\'an, kajian kitab kuning, serta pembiasaan ibadah dan akhlak harian.',
@@ -99,7 +90,7 @@ class LandingController extends Controller
             'quote' => [
                 'text' => 'Ilmu yang bermanfaat adalah ilmu yang membentuk adab dan menghidupkan kepedulian pada sesama.',
                 'author' => 'KH. Ahmad Fauzi',
-                'role' => 'Pengasuh Pondok Pesantren Al-Hikmah',
+                'role' => 'Pengasuh Pondok Pesantren Al-Hamdan',
             ],
             'products' => $products,
             'koperasiSetting' => $koperasiSetting,
@@ -108,10 +99,13 @@ class LandingController extends Controller
             'waliWalletSaldo' => $waliWalletSaldo,
             'waliServicesLocked' => $waliServicesLocked,
             'campaigns' => $campaigns,
+            'activeCampaignsCount' => $activeCampaignsCount,
             'psb' => $psbSetting,
             'steps' => $psbSetting->steps,
             'requirements' => $psbSetting->requirements,
             'schedule' => $psbSetting->scheduleRows(),
+            'calendarSetting' => AcademicCalendarSetting::current(),
+            'upcomingEvents' => AcademicEvent::query()->publik()->mendatang()->limit(4)->get(),
         ]);
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AcademicCalendarController;
+use App\Http\Controllers\Admin\AcademicCalendarController as AdminAcademicCalendarController;
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DonationController as AdminDonationController;
@@ -15,6 +17,7 @@ use App\Http\Controllers\Admin\TagihanController as AdminTagihanController;
 use App\Http\Controllers\Admin\TopUpController as AdminTopUpController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\DonationPortalController;
 use App\Http\Controllers\LandingCheckoutController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LandingDonationController;
@@ -33,6 +36,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', LandingController::class)->name('landing');
 
 Route::get('/psb', [PsbPortalController::class, 'create'])->name('psb.index');
+Route::get('/kalender', AcademicCalendarController::class)->name('kalender.index');
+Route::get('/donasi', DonationPortalController::class)->name('donasi.index');
 Route::post('/psb', [PsbPortalController::class, 'store'])->middleware(['throttle:5,1', EnsurePsbIsOpen::class])->name('psb.store');
 
 Route::post('/donasi', [LandingDonationController::class, 'store'])->middleware('throttle:6,1')->name('donasi.publik.store');
@@ -49,6 +54,11 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/kalender', [AdminAcademicCalendarController::class, 'index'])->name('kalender.index');
+    Route::post('/kalender', [AdminAcademicCalendarController::class, 'store'])->name('kalender.store');
+    Route::patch('/kalender-pengaturan', [AdminAcademicCalendarController::class, 'updateSettings'])->name('kalender.settings.update');
+    Route::patch('/kalender/{event}', [AdminAcademicCalendarController::class, 'update'])->name('kalender.update');
+    Route::delete('/kalender/{event}', [AdminAcademicCalendarController::class, 'destroy'])->name('kalender.destroy');
     Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
     Route::patch('/psb/toggle', [AdminPsbSettingController::class, 'toggle'])->name('psb.toggle');
     Route::patch('/psb/santri-count', [AdminPsbSettingController::class, 'updateSantriCount'])->name('psb.santri-count');

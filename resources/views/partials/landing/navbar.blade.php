@@ -20,6 +20,7 @@
             <a href="{{ $base }}#profil" class="nav-link">Profil</a>
             <a href="{{ $base }}#kopontren" class="nav-link">Kopontren</a>
             <a href="{{ $base }}#donasi" class="nav-link">Donasi</a>
+            <a href="{{ $base }}#kalender" class="nav-link">Kalender</a>
             <a href="{{ $base }}#psb" class="nav-link">Pendaftaran</a>
         </nav>
 
@@ -56,6 +57,7 @@
             <a href="{{ $base }}#profil" class="rounded-xl px-3 py-3 text-sm font-medium text-pine-900 transition hover:bg-pine-50">Profil &amp; Visi Misi</a>
             <a href="{{ $base }}#kopontren" class="rounded-xl px-3 py-3 text-sm font-medium text-pine-900 transition hover:bg-pine-50">Katalog Kopontren</a>
             <a href="{{ $base }}#donasi" class="rounded-xl px-3 py-3 text-sm font-medium text-pine-900 transition hover:bg-pine-50">Portal Donasi</a>
+            <a href="{{ $base }}#kalender" class="rounded-xl px-3 py-3 text-sm font-medium text-pine-900 transition hover:bg-pine-50">Kalender Akademik</a>
             <a href="{{ $base }}#psb" class="rounded-xl px-3 py-3 text-sm font-medium text-pine-900 transition hover:bg-pine-50">Pendaftaran Santri Baru</a>
 
             @guest

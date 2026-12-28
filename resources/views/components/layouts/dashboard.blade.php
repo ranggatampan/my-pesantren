@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#0b3d2e">
     <meta name="robots" content="noindex, nofollow">
 
-    <title>{{ $title }} — Pondok Pesantren Al-Hikmah</title>
+    <title>{{ $title }} — Pondok Pesantren Al-Hamdan</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     @vite(['resources/css/landing.css'])
@@ -19,7 +19,7 @@
     <header class="sticky top-0 z-40 border-b border-pine-100 bg-white/90 backdrop-blur-xl">
         <div class="shell flex h-20 items-center justify-between gap-4">
             <div class="flex items-center gap-6">
-                <a href="{{ route('landing') }}" class="flex items-center gap-3" aria-label="Pondok Pesantren Al-Hikmah — beranda">
+                <a href="{{ route('landing') }}" class="flex items-center gap-3" aria-label="Pondok Pesantren Al-Hamdan — beranda">
                     <span class="grid h-10 w-10 place-items-center rounded-xl bg-pine-900 text-white">
                         <svg viewBox="0 0 32 32" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M6 27V15a10 10 0 0 1 20 0v12" />
@@ -29,7 +29,7 @@
                     </span>
                     <span class="hidden leading-tight sm:block">
                         <span class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-pine-700">Pondok Pesantren</span>
-                        <span class="block text-base font-semibold tracking-tight text-pine-950">Al-Hikmah</span>
+                        <span class="block text-base font-semibold tracking-tight text-pine-950">Al-Hamdan</span>
                     </span>
                 </a>
 
@@ -52,6 +52,10 @@
                         <a href="{{ route('admin.donasi.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-pine-900/60 transition hover:text-pine-900">
                             <x-icon name="heart" class="h-4 w-4" />
                             Donasi
+                        </a>
+                        <a href="{{ route('admin.kalender.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-pine-900/60 transition hover:text-pine-900">
+                            <x-icon name="calendar" class="h-4 w-4" />
+                            Kalender
                         </a>
                     @endif
                     <a href="{{ route('landing') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-pine-900/60 transition hover:text-pine-900">
@@ -106,7 +110,7 @@
 
     <footer class="border-t border-pine-100 bg-white">
         <div class="shell flex flex-col items-center justify-between gap-2 py-6 text-xs text-pine-900/45 sm:flex-row">
-            <p>&copy; {{ date('Y') }} Pondok Pesantren Al-Hikmah</p>
+            <p>&copy; {{ date('Y') }} Pondok Pesantren Al-Hamdan</p>
             <p>Dashboard sementara — data masih berupa contoh.</p>
         </div>
     </footer>

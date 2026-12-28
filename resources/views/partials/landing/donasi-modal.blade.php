@@ -69,7 +69,7 @@
 
                     <a
                         href="{{ asset(config('pesantren.payment.qris_image')) }}"
-                        download="QRIS-Pesantren-Al-Hikmah.png"
+                        download="QRIS-Pesantren-Al-Hamdan.png"
                         class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-pine-200 bg-white px-3.5 py-2 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
                     >
                         <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">

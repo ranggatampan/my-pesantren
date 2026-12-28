@@ -12,14 +12,18 @@ class LandingDonationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_landing_page_shows_the_two_latest_active_campaigns(): void
+    public function test_landing_page_shows_the_three_latest_active_campaigns(): void
     {
         Campaign::factory()->create([
-            'judul' => 'Campaign Terlama',
+            'judul' => 'Campaign Keempat',
+            'created_at' => now()->subDays(4),
+        ]);
+        Campaign::factory()->create([
+            'judul' => 'Campaign Ketiga',
             'created_at' => now()->subDays(3),
         ]);
         Campaign::factory()->create([
-            'judul' => 'Campaign Tengah',
+            'judul' => 'Campaign Kedua',
             'created_at' => now()->subDays(2),
         ]);
         Campaign::factory()->create([
@@ -30,8 +34,11 @@ class LandingDonationTest extends TestCase
         $this->get(route('landing'))
             ->assertOk()
             ->assertSee('Campaign Terbaru')
-            ->assertSee('Campaign Tengah')
-            ->assertDontSee('Campaign Terlama');
+            ->assertSee('Campaign Kedua')
+            ->assertSee('Campaign Ketiga')
+            ->assertDontSee('Campaign Keempat')
+            ->assertSee('Lihat Semua Campaign (4)')
+            ->assertSee(route('donasi.index'));
     }
 
     public function test_landing_page_ignores_inactive_and_expired_campaigns(): void
@@ -44,7 +51,8 @@ class LandingDonationTest extends TestCase
             ->assertOk()
             ->assertSee('Campaign Aktif')
             ->assertDontSee('Campaign Nonaktif')
-            ->assertDontSee('Campaign Kedaluwarsa');
+            ->assertDontSee('Campaign Kedaluwarsa')
+            ->assertDontSee('Lihat Semua Campaign');
     }
 
     public function test_landing_page_shows_progress_and_successful_donors_only(): void

@@ -6,6 +6,8 @@ use App\Enums\PendaftaranStatus;
 use App\Enums\StatusDonasi;
 use App\Enums\StatusPesanan;
 use App\Http\Controllers\Controller;
+use App\Models\AcademicCalendarSetting;
+use App\Models\AcademicEvent;
 use App\Models\Campaign;
 use App\Models\Product;
 use App\Models\PsbSetting;
@@ -81,6 +83,15 @@ class DashboardController extends Controller
             'psb' => PsbSetting::current(),
             'campaigns' => $campaigns,
             'donations' => $donations,
+            'calendarSetting' => AcademicCalendarSetting::current(),
+            'calendarEvents' => AcademicEvent::query()
+                ->orderBy('tanggal_mulai')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (AcademicEvent $event): array => $event->toCalendarArray())
+                ->values()
+                ->all(),
+            'calendarKategoriOptions' => AcademicEvent::KATEGORI,
             'announcements' => [
                 ['title' => 'Pembayaran SPP November', 'date' => '24 Okt 2026', 'body' => 'Mohon menyelesaikan administrasi sebelum tanggal 10 November 2026.'],
                 ['title' => 'Kunjungan Wali Santri', 'date' => '18 Okt 2026', 'body' => 'Kunjungan dibuka setiap Ahad pukul 08.00–15.00 WIB dengan pendaftaran mandiri.'],

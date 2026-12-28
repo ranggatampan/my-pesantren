@@ -444,10 +444,10 @@ if (cartModal && configScript) {
 
             L.marker([pondokLat, pondokLng], {
                 icon: createPinIcon('#0b3d2e', '#ffffff'),
-                title: 'Pondok Pesantren Al-Hikmah',
+                title: 'Pondok Pesantren Al-Hamdan',
             })
                 .addTo(mapInstance)
-                .bindPopup('Pondok Pesantren Al-Hikmah');
+                .bindPopup('Pondok Pesantren Al-Hamdan');
 
             buyerMarker = L.marker([initialLat, initialLng], {
                 icon: createPinIcon('#c8a24a', '#06251a'),

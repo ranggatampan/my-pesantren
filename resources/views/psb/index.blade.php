@@ -171,7 +171,7 @@
                                 <x-form-input
                                     name="tempat_lahir"
                                     label="Tempat Lahir"
-                                    placeholder="Contoh: Sukabumi"
+                                    placeholder="Contoh: Semarang"
                                     autocomplete="off"
                                     :value="old('tempat_lahir')"
                                     required
@@ -189,7 +189,7 @@
                                 <x-form-input
                                     name="asal_sekolah"
                                     label="Asal Sekolah"
-                                    placeholder="Contoh: SD Negeri 1 Sukabumi"
+                                    placeholder="Contoh: SD Negeri 1 Semarang"
                                     autocomplete="off"
                                     :value="old('asal_sekolah')"
                                     required

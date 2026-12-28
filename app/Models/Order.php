@@ -220,7 +220,7 @@ class Order extends Model
 
         $lines = [
             "Assalamu'alaikum {$this->pemesanLabel()},",
-            "Update pesanan Kopontren Pondok Pesantren Al-Hikmah *{$this->kodePesanan()}*:",
+            "Update pesanan Kopontren Pondok Pesantren Al-Hamdan *{$this->kodePesanan()}*:",
             "Status terbaru: *{$this->shippingStatusLabel()}*",
         ];
 

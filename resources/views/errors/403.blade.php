@@ -6,14 +6,14 @@
     <meta name="theme-color" content="#0b3d2e">
     <meta name="robots" content="noindex, nofollow">
 
-    <title>Akses Ditolak — Pondok Pesantren Al-Hikmah</title>
+    <title>Akses Ditolak — Pondok Pesantren Al-Hamdan</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     @vite(['resources/css/landing.css'])
 </head>
 <body class="grid min-h-screen place-items-center bg-cream px-5 py-12 font-sans text-ink antialiased">
     <main class="w-full max-w-lg text-center">
-        <a href="{{ route('landing') }}" class="inline-flex items-center gap-3" aria-label="Pondok Pesantren Al-Hikmah — beranda">
+        <a href="{{ route('landing') }}" class="inline-flex items-center gap-3" aria-label="Pondok Pesantren Al-Hamdan — beranda">
             <span class="grid h-12 w-12 place-items-center rounded-2xl bg-pine-900 text-white">
                 <svg viewBox="0 0 32 32" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M6 27V15a10 10 0 0 1 20 0v12" />
@@ -23,7 +23,7 @@
             </span>
             <span class="text-left leading-tight">
                 <span class="block text-[11px] font-semibold uppercase tracking-[0.16em] text-pine-700">Pondok Pesantren</span>
-                <span class="block text-lg font-semibold tracking-tight text-pine-950">Al-Hikmah</span>
+                <span class="block text-lg font-semibold tracking-tight text-pine-950">Al-Hamdan</span>
             </span>
         </a>
 
@@ -58,7 +58,7 @@
         </div>
 
         <p class="mt-6 text-xs text-pine-900/40">
-            &copy; {{ date('Y') }} Pondok Pesantren Al-Hikmah
+            &copy; {{ date('Y') }} Pondok Pesantren Al-Hamdan
         </p>
     </main>
 </body>

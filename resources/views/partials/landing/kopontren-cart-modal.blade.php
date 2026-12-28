@@ -31,7 +31,7 @@
     <div class="relative z-10 max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-[2rem] bg-white p-6 shadow-2xl sm:p-8">
         <div class="flex items-start justify-between gap-4 border-b border-pine-100 pb-5">
             <div>
-                <p class="eyebrow">Kopontren Al-Hikmah</p>
+                <p class="eyebrow">Kopontren Al-Hamdan</p>
                 <h2 id="kopontren-cart-title" class="mt-3 font-serif text-2xl font-semibold tracking-tight text-pine-950">
                     Keranjang &amp; Checkout Pesanan
                 </h2>
@@ -354,7 +354,7 @@
 
                             <a
                                 href="{{ asset(config('pesantren.payment.qris_image')) }}"
-                                download="QRIS-Pesantren-Al-Hikmah.png"
+                                download="QRIS-Pesantren-Al-Hamdan.png"
                                 class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-pine-200 bg-white px-3.5 py-2 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
                             >
                                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">

@@ -54,7 +54,7 @@ class PsbSetting extends Model
         return [
             'is_open' => true,
             'total_santri_pondok' => 1250,
-            'judul_utama' => 'Bergabung menjadi keluarga Al-Hikmah.',
+            'judul_utama' => 'Bergabung menjadi keluarga Al-Hamdan.',
             'subjudul' => 'Pendaftaran gelombang 1 telah dibuka. Ikuti empat langkah berikut, siapkan dokumen yang diperlukan, dan tim PSB akan mendampingi Anda sampai selesai.',
             'steps' => [
                 ['title' => 'Pendaftaran Online', 'description' => 'Isi formulir pendaftaran dan unggah berkas persyaratan melalui portal PSB.', 'meta' => '±10 menit', 'icon' => 'book-open'],

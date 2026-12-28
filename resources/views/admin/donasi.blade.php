@@ -7,6 +7,8 @@
     $shouldReopenEdit = $reopenCampaign !== null;
     $reopenExpired = $reopenCampaign?->isExpired() ?? false;
     $reopenReached = $reopenCampaign?->isTargetReached() ?? false;
+    $reopenCanDelete = $reopenCampaign ? $reopenCampaign->all_donations_count === 0 : false;
+    $reopenGambarUrl = $reopenCampaign?->gambarUrl();
 @endphp
 
 <x-layouts.dashboard
@@ -176,7 +178,7 @@
             <div>
                 <h2 id="campaign-form-heading" class="text-lg font-semibold tracking-tight text-pine-950">Tambah campaign</h2>
                 <p class="mt-1 text-sm text-pine-900/55">
-                    Campaign baru langsung tampil di landing page dan portal donasi wali santri bila aktif.
+                    Campaign baru langsung tampil di landing page, halaman donasi, dan portal donasi wali santri bila aktif.
                 </p>
             </div>
         </div>
@@ -184,7 +186,8 @@
         <form
             method="POST"
             action="{{ route('admin.donasi.store') }}"
-            class="grid gap-5 px-6 py-6 sm:grid-cols-2 xl:grid-cols-4 xl:items-end"
+            enctype="multipart/form-data"
+            class="grid gap-5 px-6 py-6 sm:grid-cols-2 xl:grid-cols-4 xl:items-start"
         >
             @csrf
             <input type="hidden" name="_form" value="create_campaign">
@@ -304,10 +307,26 @@
                 @endif
             </div>
 
-            <button type="submit" class="btn btn-primary w-full xl:w-auto">
-                Tambah campaign
-                <x-icon name="plus" class="h-4 w-4" />
-            </button>
+            <div class="sm:col-span-2">
+                <label for="create-gambar" class="mb-2 block text-sm font-semibold text-pine-900">Foto campaign <span class="font-normal text-pine-900/50">(opsional)</span></label>
+                <input
+                    id="create-gambar"
+                    name="gambar"
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    @class([
+                        'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-pine-950 shadow-sm outline-none transition file:mr-3 file:rounded-lg file:border-0 file:bg-pine-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-pine-800 hover:file:bg-pine-100 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
+                        'border-red-300' => $isCreateError && $errors->has('gambar'),
+                        'border-pine-200' => ! ($isCreateError && $errors->has('gambar')),
+                    ])
+                >
+                <p class="mt-1.5 text-[11px] text-pine-900/50">Format JPG, JPEG, PNG, atau WEBP, maksimal 2 MB.</p>
+                @if ($isCreateError)
+                    @error('gambar')
+                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                @endif
+            </div>
 
             <div class="sm:col-span-2 xl:col-span-3">
                 <label for="create-deskripsi" class="mb-2 block text-sm font-semibold text-pine-900">Deskripsi</label>
@@ -331,17 +350,24 @@
                 @endif
             </div>
 
-            <label class="flex items-center gap-2 text-sm font-medium text-pine-900/70 sm:col-span-2 xl:col-span-1 xl:pb-2">
-                <input type="hidden" name="is_active" value="0">
-                <input
-                    type="checkbox"
-                    name="is_active"
-                    value="1"
-                    @checked($isCreateError ? (bool) old('is_active') : true)
-                    class="h-4 w-4 rounded border-pine-300 text-pine-700 focus:ring-pine-500"
-                >
-                Campaign aktif
-            </label>
+            <div class="flex flex-col justify-end gap-3 sm:col-span-2 xl:col-span-1 xl:pt-7">
+                <label class="flex items-center gap-2 text-sm font-medium text-pine-900/70">
+                    <input type="hidden" name="is_active" value="0">
+                    <input
+                        type="checkbox"
+                        name="is_active"
+                        value="1"
+                        @checked($isCreateError ? (bool) old('is_active') : true)
+                        class="h-4 w-4 rounded border-pine-300 text-pine-700 focus:ring-pine-500"
+                    >
+                    Campaign aktif
+                </label>
+
+                <button type="submit" class="btn btn-primary w-full justify-center">
+                    Tambah campaign
+                    <x-icon name="plus" class="h-4 w-4" />
+                </button>
+            </div>
         </form>
     </section>
 
@@ -360,7 +386,7 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[1040px] text-left text-sm">
+            <table class="w-full min-w-[980px] text-left text-sm">
                 <thead>
                     <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
                         <th scope="col" class="px-6 py-3">Campaign</th>
@@ -378,13 +404,22 @@
                             $isExpired = $campaign->isExpired();
                             $isReached = $campaign->isTargetReached();
                             $canDelete = $campaign->all_donations_count === 0;
+                            $gambarUrl = $campaign->gambarUrl();
                         @endphp
                         <tr class="transition hover:bg-pine-50/40">
                             <td class="px-6 py-4">
                                 <div class="flex items-start gap-3">
-                                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-pine-50 text-pine-700">
-                                        <x-icon :name="$campaign->ikon" class="h-4 w-4" />
-                                    </span>
+                                    @if ($gambarUrl)
+                                        <img
+                                            src="{{ $gambarUrl }}"
+                                            alt="{{ $campaign->judul }}"
+                                            class="h-10 w-10 shrink-0 rounded-lg border border-pine-100 object-cover"
+                                        >
+                                    @else
+                                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-pine-50 text-pine-700">
+                                            <x-icon :name="$campaign->ikon" class="h-4 w-4" />
+                                        </span>
+                                    @endif
                                     <div>
                                         <p class="font-semibold text-pine-950">{{ $campaign->judul }}</p>
                                         <p class="mt-0.5 text-xs text-pine-900/50">{{ $campaign->kategori }} &middot; {{ $campaign->donors_count }} donatur</p>
@@ -439,12 +474,15 @@
                                         data-edit-campaign-trigger
                                         data-campaign-id="{{ $campaign->id }}"
                                         data-update-url="{{ route('admin.donasi.update', $campaign) }}"
+                                        data-delete-url="{{ route('admin.donasi.destroy', $campaign) }}"
+                                        data-can-delete="{{ $canDelete ? '1' : '0' }}"
                                         data-judul="{{ $campaign->judul }}"
                                         data-deskripsi="{{ $campaign->deskripsi }}"
                                         data-target-dana="{{ $campaign->target_dana }}"
                                         data-batas-waktu="{{ $campaign->batas_waktu->format('Y-m-d') }}"
                                         data-kategori="{{ $campaign->kategori }}"
                                         data-ikon="{{ $campaign->ikon }}"
+                                        data-gambar-url="{{ $gambarUrl ?? '' }}"
                                         data-is-active="{{ $campaign->is_active ? '1' : '0' }}"
                                         data-is-expired="{{ $isExpired ? '1' : '0' }}"
                                         data-is-reached="{{ $isReached ? '1' : '0' }}"
@@ -472,23 +510,6 @@
                                             <button type="submit" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
                                                 <x-icon name="check" class="h-3.5 w-3.5" />
                                                 Aktifkan
-                                            </button>
-                                        </form>
-                                    @endif
-
-                                    @if ($canDelete)
-                                        <form method="POST" action="{{ route('admin.donasi.destroy', $campaign) }}" onsubmit="return confirm('Hapus permanen campaign ini? Tindakan tidak dapat dibatalkan.')">
-                                            @csrf
-                                            @method('DELETE')
-
-                                            <button type="submit" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-red-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-red-700 transition hover:border-red-300 hover:bg-red-50">
-                                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                                                    <path d="M3 6h18" />
-                                                    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-                                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                                                    <path d="M10 11v6M14 11v6" />
-                                                </svg>
-                                                Hapus
                                             </button>
                                         </form>
                                     @endif
@@ -657,6 +678,7 @@
                 id="edit-campaign-form"
                 method="POST"
                 action="{{ $reopenCampaign ? route('admin.donasi.update', $reopenCampaign) : '' }}"
+                enctype="multipart/form-data"
                 class="mt-6 grid gap-5 sm:grid-cols-2"
             >
                 @csrf
@@ -778,6 +800,65 @@
                 </div>
 
                 <div class="sm:col-span-2">
+                    <label for="edit-gambar" class="mb-2 block text-sm font-semibold text-pine-900">Foto campaign <span class="font-normal text-pine-900/50">(opsional)</span></label>
+                    <input
+                        id="edit-gambar"
+                        name="gambar"
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.webp"
+                        @class([
+                            'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-pine-950 shadow-sm outline-none transition file:mr-3 file:rounded-lg file:border-0 file:bg-pine-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-pine-800 hover:file:bg-pine-100 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
+                            'border-red-300' => $isEditError && $errors->has('gambar'),
+                            'border-pine-200' => ! ($isEditError && $errors->has('gambar')),
+                        ])
+                    >
+                    <p class="mt-1.5 text-[11px] text-pine-900/50">Format JPG, JPEG, PNG, atau WEBP, maksimal 2 MB. Unggah file baru untuk mengganti foto lama.</p>
+                    @if ($isEditError)
+                        @error('gambar')
+                            <p data-edit-error class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
+                    @endif
+
+                    <div
+                        id="edit-gambar-preview-wrap"
+                        @class([
+                            'mt-3 flex flex-wrap items-center gap-4 rounded-xl border border-pine-100 bg-pine-50/50 p-3',
+                            'hidden' => ! $reopenGambarUrl,
+                        ])
+                    >
+                        <img
+                            id="edit-gambar-preview"
+                            src="{{ $reopenGambarUrl ?? '' }}"
+                            alt="Foto campaign saat ini"
+                            class="h-16 w-24 shrink-0 rounded-lg border border-pine-100 bg-white object-cover"
+                        >
+                        <div class="space-y-1.5">
+                            <a
+                                id="edit-gambar-link"
+                                href="{{ $reopenGambarUrl ?? '' }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1 text-xs font-semibold text-pine-800 underline-offset-2 hover:underline"
+                            >
+                                <x-icon name="eye" class="h-3.5 w-3.5" />
+                                Lihat foto saat ini
+                            </a>
+                            <label class="flex items-center gap-2 text-xs font-medium text-red-700">
+                                <input
+                                    id="edit-hapus_gambar"
+                                    type="checkbox"
+                                    name="hapus_gambar"
+                                    value="1"
+                                    @checked($isEditError && (bool) old('hapus_gambar'))
+                                    class="h-4 w-4 rounded border-red-300 text-red-600 focus:ring-red-500"
+                                >
+                                Hapus foto saat ini
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sm:col-span-2">
                     <label for="edit-deskripsi" class="mb-2 block text-sm font-semibold text-pine-900">Deskripsi</label>
                     <textarea
                         id="edit-deskripsi"
@@ -811,19 +892,64 @@
                     Campaign aktif (tampil dan menerima donasi bila batas waktu belum lewat)
                 </label>
 
-                <div class="flex flex-wrap items-center justify-end gap-2 border-t border-pine-100 pt-5 sm:col-span-2">
-                    <button
-                        type="button"
-                        data-edit-modal-close
-                        class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-4 py-2.5 text-sm font-semibold text-pine-700 transition hover:bg-pine-50"
-                    >
-                        Batal
-                    </button>
-                    <button type="submit" class="btn btn-primary">
-                        Simpan perubahan
-                        <x-icon name="check" class="h-4 w-4" />
-                    </button>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-pine-100 pt-5 sm:col-span-2">
+                    <div>
+                        <button
+                            id="edit-delete-button"
+                            type="submit"
+                            form="delete-campaign-form"
+                            formnovalidate
+                            @class([
+                                'inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:border-red-300 hover:bg-red-50',
+                                'hidden' => ! $reopenCanDelete,
+                            ])
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <path d="M3 6h18" />
+                                <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                <path d="M10 11v6M14 11v6" />
+                            </svg>
+                            Hapus campaign
+                        </button>
+
+                        <p
+                            id="edit-delete-locked"
+                            @class([
+                                'flex max-w-xs items-start gap-1.5 text-xs leading-relaxed text-pine-900/55',
+                                'hidden' => $reopenCanDelete || ! $reopenCampaign,
+                            ])
+                        >
+                            <x-icon name="shield-check" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-pine-600" />
+                            <span>Tidak dapat dihapus karena sudah ada riwayat donasi &mdash; gunakan tombol <strong>Tutup</strong>.</span>
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            data-edit-modal-close
+                            class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-4 py-2.5 text-sm font-semibold text-pine-700 transition hover:bg-pine-50"
+                        >
+                            Batal
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            Simpan perubahan
+                            <x-icon name="check" class="h-4 w-4" />
+                        </button>
+                    </div>
                 </div>
+            </form>
+
+            <form
+                id="delete-campaign-form"
+                method="POST"
+                action="{{ $reopenCampaign ? route('admin.donasi.destroy', $reopenCampaign) : '' }}"
+                onsubmit="return confirm('Hapus permanen campaign ini beserta fotonya? Tindakan tidak dapat dibatalkan.')"
+                class="hidden"
+            >
+                @csrf
+                @method('DELETE')
             </form>
         </div>
     </div>
@@ -832,8 +958,9 @@
         document.addEventListener('DOMContentLoaded', () => {
             const modal = document.getElementById('edit-campaign-modal');
             const form = document.getElementById('edit-campaign-form');
+            const deleteForm = document.getElementById('delete-campaign-form');
 
-            if (! modal || ! form) {
+            if (! modal || ! form || ! deleteForm) {
                 return;
             }
 
@@ -846,8 +973,15 @@
             const batasInput = document.getElementById('edit-batas_waktu');
             const kategoriInput = document.getElementById('edit-kategori');
             const ikonInput = document.getElementById('edit-ikon');
+            const gambarInput = document.getElementById('edit-gambar');
+            const gambarPreviewWrap = document.getElementById('edit-gambar-preview-wrap');
+            const gambarPreview = document.getElementById('edit-gambar-preview');
+            const gambarLink = document.getElementById('edit-gambar-link');
+            const hapusGambarInput = document.getElementById('edit-hapus_gambar');
             const deskripsiInput = document.getElementById('edit-deskripsi');
             const activeInput = document.getElementById('edit-is_active');
+            const deleteButton = document.getElementById('edit-delete-button');
+            const deleteLocked = document.getElementById('edit-delete-locked');
 
             const openModal = () => {
                 modal.classList.remove('hidden');
@@ -874,6 +1008,7 @@
                     });
 
                     form.action = trigger.dataset.updateUrl || '';
+                    deleteForm.action = trigger.dataset.deleteUrl || '';
                     idInput.value = trigger.dataset.campaignId || '';
                     judulInput.value = trigger.dataset.judul || '';
                     targetInput.value = trigger.dataset.targetDana || '';
@@ -882,6 +1017,24 @@
                     ikonInput.value = trigger.dataset.ikon || 'heart';
                     deskripsiInput.value = trigger.dataset.deskripsi || '';
                     activeInput.checked = trigger.dataset.isActive === '1';
+
+                    gambarInput.value = '';
+                    hapusGambarInput.checked = false;
+
+                    const gambarUrl = trigger.dataset.gambarUrl || '';
+                    if (gambarUrl) {
+                        gambarPreview.src = gambarUrl;
+                        gambarLink.href = gambarUrl;
+                        gambarPreviewWrap.classList.remove('hidden');
+                    } else {
+                        gambarPreview.removeAttribute('src');
+                        gambarLink.removeAttribute('href');
+                        gambarPreviewWrap.classList.add('hidden');
+                    }
+
+                    const canDelete = trigger.dataset.canDelete === '1';
+                    deleteButton.classList.toggle('hidden', ! canDelete);
+                    deleteLocked.classList.toggle('hidden', canDelete);
 
                     subtitle.textContent = `Perbarui data "${trigger.dataset.judul || ''}".`;
                     expiredNotice.classList.toggle('hidden', trigger.dataset.isExpired !== '1');

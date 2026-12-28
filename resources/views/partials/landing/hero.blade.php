@@ -58,7 +58,7 @@
             <div class="relative min-h-[27rem] overflow-hidden rounded-[2.5rem] shadow-soft ring-1 ring-pine-900/10 sm:min-h-[30rem]">
                 <img
                     src="/images/hero-pesantren.jpg"
-                    alt="Suasana asrama dan kegiatan santri Pondok Pesantren Al-Hikmah"
+                    alt="Suasana asrama dan kegiatan santri Pondok Pesantren Al-Hamdan"
                     class="absolute inset-0 h-full w-full object-cover"
                     loading="eager"
                     decoding="async"
