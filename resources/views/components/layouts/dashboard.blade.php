@@ -1,118 +1,253 @@
-@props(['title' => 'Dashboard', 'subtitle' => null])
+@props(['title' => 'Dashboard', 'subtitle' => null, 'hideHeader' => false])
 
-@php($user = auth()->user())
+
+@php
+    $user = auth()->user();
+    $isAdmin = $user->isAdmin();
+
+    $navItems = $isAdmin
+        ? [
+            [
+                'label' => 'Dashboard',
+                'href' => route('admin.dashboard'),
+                'icon' => 'layout-dashboard',
+                'active' => request()->routeIs('admin.dashboard'),
+            ],
+            [
+                'label' => 'Informasi',
+                'href' => route('admin.informasi.index'),
+                'icon' => 'info',
+                'active' => request()->routeIs('admin.informasi.*'),
+            ],
+            [
+                'label' => 'Keuangan',
+                'href' => route('admin.keuangan.index'),
+                'icon' => 'credit-card',
+                'active' => request()->routeIs('admin.keuangan.*'),
+            ],
+            [
+                'label' => 'Koperasi',
+                'href' => route('admin.koperasi.index'),
+                'icon' => 'shopping-bag',
+                'active' => request()->routeIs('admin.koperasi.*'),
+            ],
+            [
+                'label' => 'Donasi',
+                'href' => route('admin.donasi.index'),
+                'icon' => 'hand-heart',
+                'active' => request()->routeIs('admin.donasi.*'),
+            ],
+            [
+                'label' => 'Kalender Akademik',
+                'href' => route('admin.kalender.index'),
+                'icon' => 'calendar',
+                'active' => request()->routeIs('admin.kalender.*'),
+            ],
+        ]
+        : 
+    $waliNav = [
+        [
+            'label' => 'Informasi',
+            'icon' => 'info',
+            'href' => route('parent.dashboard'),
+            'active' => request()->routeIs('parent.dashboard'),
+        ],
+        [
+            'label' => 'E-Wallet',
+            'icon' => 'credit-card',
+            'href' => route('parent.ewallet'),
+            'active' => request()->routeIs('parent.ewallet'),
+        ],
+        [
+            'label' => 'Traktir Santri',
+            'icon' => 'shopping-bag',
+            'href' => route('parent.dashboard') . '#koperasi',
+            'active' => false,
+        ],
+        [
+            'label' => 'Donasi',
+            'icon' => 'hand-heart',
+            'href' => route('parent.dashboard') . '#donasi',
+            'active' => false,
+        ],
+        [
+            'label' => 'Kalender Akademik',
+            'icon' => 'calendar',
+            'href' => route('parent.dashboard') . '#kalender',
+            'active' => false,
+        ],
+        [
+            'label' => 'Riwayat Pengeluaran',
+            'icon' => 'receipt',
+            'href' => route('parent.dashboard') . '#riwayat-pengeluaran',
+            'active' => false,
+        ],
+
+    ];
+@endphp
 
 <!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0b3d2e">
+    <meta name="theme-color" content="#0f3b2e">
     <meta name="robots" content="noindex, nofollow">
 
     <title>{{ $title }} — Pondok Pesantren Al-Hamdan</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    @vite(['resources/css/landing.css'])
+    <script>
+        // Terapkan status sidebar sebelum halaman digambar agar tidak berkedip
+        try {
+            if (localStorage.getItem('sidebar_collapsed') === 'true') {
+                document.documentElement.classList.add('sidebar-collapsed');
+            }
+        } catch {}
+    </script>
+    @vite(['resources/css/landing.css', 'resources/css/dashboard-theme.css', 'resources/js/dashboard.js'])
 </head>
-<body class="min-h-screen bg-cream font-sans text-ink antialiased">
-    <header class="sticky top-0 z-40 border-b border-pine-100 bg-white/90 backdrop-blur-xl">
-        <div class="shell flex h-20 items-center justify-between gap-4">
-            <div class="flex items-center gap-6">
-                <a href="{{ route('landing') }}" class="flex items-center gap-3" aria-label="Pondok Pesantren Al-Hamdan — beranda">
-                    <span class="grid h-10 w-10 place-items-center rounded-xl bg-pine-900 text-white">
-                        <svg viewBox="0 0 32 32" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M6 27V15a10 10 0 0 1 20 0v12" />
-                            <path d="M11 27V16a5 5 0 0 1 10 0v11" />
-                            <path d="M16 3v4" />
-                        </svg>
-                    </span>
-                    <span class="hidden leading-tight sm:block">
-                        <span class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-pine-700">Pondok Pesantren</span>
-                        <span class="block text-base font-semibold tracking-tight text-pine-950">Al-Hamdan</span>
-                    </span>
-                </a>
+<body class="min-h-screen bg-dash-cream font-sans text-ink antialiased">
+    <div
+        id="sidebar-backdrop"
+        class="fixed inset-0 z-40 hidden bg-[#06251a]/50 backdrop-blur-[2px] lg:hidden"
+        aria-hidden="true"
+    ></div>
 
-                <span class="hidden h-6 w-px bg-pine-100 md:block" aria-hidden="true"></span>
+    <div class="flex min-h-screen w-full">
+        <aside
+            id="dashboard-sidebar"
+            class="dash-scroll fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col justify-between overflow-y-auto rounded-r-3xl bg-white px-5 py-6 shadow-[10px_0_35px_-20px_rgba(15,59,46,0.22)] transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:translate-x-0 lg:overflow-visible xl:w-72"
+            aria-label="Navigasi utama"
+        >
+            {{-- Tombol Collapse bulat di tepi kanan sidebar (khusus desktop) --}}
+            <button
+                type="button"
+                data-sidebar-collapse
+                class="hidden lg:grid lg:place-items-center absolute -right-3.5 top-8 z-20 h-7 w-7 rounded-full border border-pine-200 bg-white text-[#0f3b2e] shadow-md transition hover:bg-pine-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3b2e]"
+                aria-expanded="true"
+                aria-label="Kecilkan menu samping"
+                title="Kecilkan menu samping"
+            >
+                <span id="sidebar-collapse-icon" class="grid place-items-center">
+                    <x-icon name="chevron-left" class="h-4 w-4" />
+                </span>
+            </button>
 
-                <nav class="hidden items-center gap-5 md:flex" aria-label="Navigasi dashboard">
-                    <a href="{{ $user->dashboardUrl() }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-pine-900">
-                        <x-icon name="layout-dashboard" class="h-4 w-4" />
-                        Dashboard
+            <div>
+                <div class="flex items-center justify-between gap-3 px-1">
+                    <a
+                        href="{{ route('landing') }}"
+                        title="Pondok Pesantren Al-Hamdan"
+                        class="sidebar-brand-link flex w-full items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine-700"
+                    >
+                        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#0f3b2e] text-white shadow-sm">
+                            <svg viewBox="0 0 32 32" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6 27V15a10 10 0 0 1 20 0v12" />
+                                <path d="M11 27V16a5 5 0 0 1 10 0v11" />
+                                <path d="M16 3v4" />
+                            </svg>
+                        </span>
+                        <span class="sidebar-label leading-tight whitespace-nowrap">
+                            <span class="block text-[11px] font-medium text-[#2f453c]">Pondok Pesantren</span>
+                            <span class="block text-xl font-bold tracking-tight text-[#0f3b2e]">Al-Hamdan</span>
+                        </span>
                     </a>
-                    @if ($user->isAdmin())
-                        <a href="{{ route('admin.keuangan.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-pine-900/60 transition hover:text-pine-900">
-                            <x-icon name="wallet" class="h-4 w-4" />
-                            Keuangan
+
+                    <button
+                        type="button"
+                        data-sidebar-close
+                        class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-pine-100 text-[#0f3b2e] hover:bg-pine-50 lg:hidden"
+                        aria-label="Tutup menu navigasi"
+                    >
+                        <x-icon name="close" class="h-4 w-4" />
+                    </button>
+                </div>
+
+                <nav class="mt-9 space-y-1.5" aria-label="Menu {{ $user->role->label() }}">
+                    @foreach ($navItems as $item)
+                        <a
+                            href="{{ $item['href'] }}"
+                            title="{{ $item['label'] }}"
+                            @class([
+                                'sidebar-nav-link flex min-h-[46px] items-center gap-3.5 rounded-xl px-4 py-2.5 text-[15px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3b2e] focus-visible:ring-offset-2',
+                                'sidebar-nav-active font-semibold' => $item['active'],
+                                'font-medium text-[#2f453c] hover:bg-[#f2f7f4] hover:text-[#0f3b2e]' => ! $item['active'],
+                            ])
+                            @if ($item['active']) aria-current="page" @endif
+                        >
+                            <x-icon :name="$item['icon']" @class(['h-5 w-5 shrink-0', 'text-white' => $item['active'], 'text-[#0f3b2e]' => ! $item['active']]) />
+                            <span class="sidebar-label truncate leading-snug">{{ $item['label'] }}</span>
                         </a>
-                        <a href="{{ route('admin.koperasi.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-pine-900/60 transition hover:text-pine-900">
-                            <x-icon name="shopping-bag" class="h-4 w-4" />
-                            Koperasi
-                        </a>
-                        <a href="{{ route('admin.donasi.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-pine-900/60 transition hover:text-pine-900">
-                            <x-icon name="heart" class="h-4 w-4" />
-                            Donasi
-                        </a>
-                        <a href="{{ route('admin.kalender.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-pine-900/60 transition hover:text-pine-900">
-                            <x-icon name="calendar" class="h-4 w-4" />
-                            Kalender
-                        </a>
-                    @endif
-                    <a href="{{ route('landing') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-pine-900/60 transition hover:text-pine-900">
-                        <x-icon name="arrow-up-right" class="h-4 w-4" />
-                        Landing Page
-                    </a>
+                    @endforeach
                 </nav>
             </div>
 
-            <div class="flex items-center gap-3">
-                <div class="hidden text-right sm:block">
-                    <p class="text-sm font-semibold leading-tight text-pine-950">{{ $user->name }}</p>
-                    <p class="text-[11px] font-medium uppercase tracking-[0.12em] text-pine-700">{{ $user->role->label() }}</p>
-                </div>
-
-                <span class="grid h-10 w-10 place-items-center rounded-full bg-pine-100 text-sm font-bold text-pine-800" aria-hidden="true">
-                    {{ mb_substr($user->name, 0, 1) }}
-                </span>
+            <div class="mt-8 space-y-2.5 border-t border-pine-100 pt-5">
+                <a
+                    href="{{ route('landing') }}"
+                    title="Landing Page"
+                    class="sidebar-bottom-btn flex min-h-[44px] w-full items-center gap-3 rounded-xl bg-[#0f3b2e] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14503f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3b2e] focus-visible:ring-offset-2"
+                >
+                    <x-icon name="arrow-up-right" class="h-4 w-4 shrink-0" />
+                    <span class="sidebar-label whitespace-nowrap">Landing Page</span>
+                </a>
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-pine-200 bg-white text-pine-700 transition hover:border-pine-300 hover:bg-pine-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine-600 focus-visible:ring-offset-2" aria-label="Keluar dari akun" title="Keluar">
-                        <x-icon name="log-out" class="h-4 w-4" />
+                    <button
+                        type="submit"
+                        title="Keluar"
+                        class="sidebar-bottom-btn flex min-h-[44px] w-full items-center gap-3 rounded-xl bg-[#9e1b1b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#7f1515] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9e1b1b] focus-visible:ring-offset-2"
+                    >
+                        <x-icon name="log-out" class="h-4 w-4 shrink-0" />
+                        <span class="sidebar-label whitespace-nowrap">Keluar</span>
                     </button>
                 </form>
             </div>
-        </div>
-    </header>
+        </aside>
 
-    <main class="shell py-10 md:py-12">
-        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-pine-100 pb-7">
-            <div>
-                <span class="eyebrow">
-                    <x-icon name="layout-dashboard" class="h-3.5 w-3.5" />
-                    {{ $user->role->label() }}
+        <div class="flex min-w-0 flex-1 flex-col">
+            <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-pine-100 bg-white/95 px-4 backdrop-blur lg:hidden">
+                <button
+                    type="button"
+                    data-sidebar-open
+                    class="inline-flex h-10 items-center gap-2 rounded-xl border border-pine-200 bg-white px-3 text-sm font-semibold text-[#0f3b2e] hover:bg-pine-50"
+                    aria-label="Buka menu navigasi"
+                >
+                    <x-icon name="menu" class="h-5 w-5" />
+                    Menu
+                </button>
+
+                <span class="text-sm font-bold text-[#0f3b2e]">Al-Hamdan</span>
+
+                <span class="grid h-9 w-9 place-items-center rounded-full bg-pine-100 text-xs font-bold text-[#0f3b2e]" aria-label="{{ $user->name }}">
+                    {{ mb_substr($user->name, 0, 1) }}
                 </span>
-                <h1 class="mt-4 text-3xl font-semibold tracking-tight text-pine-950 sm:text-4xl">{{ $title }}</h1>
-                @if ($subtitle)
-                    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-pine-900/60">{{ $subtitle }}</p>
-                @endif
-            </div>
+            </header>
 
-            <p class="text-xs font-medium text-pine-900/45">
-                {{ now()->locale('id')->translatedFormat('l, d F Y') }}
-            </p>
+            <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-7 xl:px-10">
+                @unless ($hideHeader)
+                    <div class="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#e8e2d3] pb-5">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#2f6f58]">{{ $user->role->label() }}</p>
+                            <h1 class="mt-1 text-2xl font-bold tracking-tight text-[#0f3b2e] sm:text-3xl">{{ $title }}</h1>
+                            @if ($subtitle)
+                                <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#455950]">{{ $subtitle }}</p>
+                            @endif
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-semibold text-[#0f3b2e]">{{ $user->name }}</p>
+                            <p class="text-xs text-[#455950]">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</p>
+                        </div>
+                    </div>
+                @endunless
+
+                <x-flash-message />
+
+                {{ $slot }}
+            </main>
         </div>
-
-        <x-flash-message />
-
-        {{ $slot }}
-    </main>
-
-    <footer class="border-t border-pine-100 bg-white">
-        <div class="shell flex flex-col items-center justify-between gap-2 py-6 text-xs text-pine-900/45 sm:flex-row">
-            <p>&copy; {{ date('Y') }} Pondok Pesantren Al-Hamdan</p>
-            <p>Dashboard sementara — data masih berupa contoh.</p>
-        </div>
-    </footer>
+    </div>
 </body>
 </html>

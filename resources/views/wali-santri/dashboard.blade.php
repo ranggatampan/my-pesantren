@@ -3,7 +3,10 @@
 <x-layouts.dashboard
     title="Dashboard Wali Santri"
     subtitle="Daftarkan anak Anda dan pantau status pendaftaran santri baru langsung dari halaman ini."
+    :hide-header="true"
 >
+@include('partials.wali.informasi')
+
     @if ($servicesLocked)
         <section class="mt-8 rounded-2xl border border-pine-100 bg-white p-6 sm:p-8" aria-labelledby="verifikasi-heading">
             <div class="flex flex-wrap items-start justify-between gap-4">
@@ -840,34 +843,7 @@
         </div>
     </section>
 
-    <section class="mt-6 rounded-2xl border border-pine-100 bg-white p-6" aria-labelledby="pengumuman-heading">
-        <div class="flex items-center justify-between gap-3">
-            <div>
-                <h2 id="pengumuman-heading" class="text-lg font-semibold tracking-tight text-pine-950">Pengumuman pesantren</h2>
-                <p class="mt-1 text-sm text-pine-900/55">Informasi terbaru untuk wali santri.</p>
-            </div>
-            <span class="grid h-10 w-10 place-items-center rounded-xl bg-pine-50 text-pine-700">
-                <x-icon name="megaphone" class="h-5 w-5" />
-            </span>
-        </div>
 
-        <div class="mt-5 grid gap-4 md:grid-cols-2">
-            @foreach ($announcements as $announcement)
-                <article class="rounded-xl border border-pine-100 bg-pine-50/50 p-5">
-                    <div class="flex items-center justify-between gap-3">
-                        <h3 class="text-sm font-semibold text-pine-950">{{ $announcement['title'] }}</h3>
-                        <span class="shrink-0 text-[11px] font-medium text-pine-900/45">{{ $announcement['date'] }}</span>
-                    </div>
-                    <p class="mt-2 text-xs leading-relaxed text-pine-900/60">{{ $announcement['body'] }}</p>
-                </article>
-            @endforeach
-        </div>
-
-       <a href="{{ route('landing') }}#kontak" class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-pine-700 transition hover:text-pine-900">
-            Hubungi pengurus pesantren
-            <x-icon name="arrow-right" class="h-4 w-4" />
-        </a>
-    </section>
 
     <section id="kalender" class="mt-6 scroll-mt-24" aria-labelledby="kalender-heading">
         <h2 id="kalender-heading" class="mb-4 text-xl font-semibold tracking-tight text-pine-950">Kalender Akademik</h2>

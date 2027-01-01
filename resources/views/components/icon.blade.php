@@ -205,6 +205,45 @@
             <rect x="2.5" y="5.5" width="19" height="13" rx="4" />
             <path d="m10.5 9.5 4.5 2.5-4.5 2.5v-5Z" />
             @break
+                    @case('chevron-left')
+            <path d="m15 5-7 7 7 7" />
+            @break
+        @case('info')
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5M12 8h.01" />
+            @break
+        @case('hand-heart')
+            <path d="M12 13.5s-3.5-2.1-3.5-4.3a2 2 0 0 1 3.5-1.3 2 2 0 0 1 3.5 1.3c0 2.2-3.5 4.3-3.5 4.3Z" />
+            <path d="M4 15.5c2 0 3.5 1.5 6 1.5h4a2 2 0 1 1 0 4H8.5C6 21 4 19 4 19" />
+            <path d="m15 17 3.5-2a1.7 1.7 0 0 1 2.2 2.4L17.5 21H14" />
+            @break
+        @case('credit-card')
+            <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+            <path d="M2.5 10h19M6.5 14.5h4" />
+            @break
+        @case('students-cap')
+            <path d="m12 2.5 7 3-7 3-7-3 7-3Z" />
+            <path d="M7.5 7.5v2.2c0 1.2 2 2.3 4.5 2.3s4.5-1.1 4.5-2.3V7.5" />
+            <circle cx="12" cy="14" r="2.2" fill="currentColor" stroke="none" />
+            <path d="M7.5 20.5a4.5 4.5 0 0 1 9 0" fill="currentColor" stroke="none" />
+            <circle cx="5.2" cy="15.2" r="1.7" fill="currentColor" stroke="none" />
+            <path d="M2 20.5a3.2 3.2 0 0 1 5-2.6" fill="currentColor" stroke="none" />
+            <circle cx="18.8" cy="15.2" r="1.7" fill="currentColor" stroke="none" />
+            <path d="M17 17.9a3.2 3.2 0 0 1 5 2.6" fill="currentColor" stroke="none" />
+            @break
+            @case('search')
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+            @break
+        @case('tag')
+            <path d="M12.6 3H5a2 2 0 0 0-2 2v7.6a2 2 0 0 0 .6 1.4l7.4 7.4a2 2 0 0 0 2.8 0l7.6-7.6a2 2 0 0 0 0-2.8L14 3.6A2 2 0 0 0 12.6 3Z" />
+            <circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none" />
+            @break
+        @case('check-circle')
+            <circle cx="12" cy="12" r="9" />
+            <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+            @break
+
         @default
             <circle cx="12" cy="12" r="9" />
     @endswitch

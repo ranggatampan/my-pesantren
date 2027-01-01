@@ -30,6 +30,27 @@ class Campaign extends Model
             'is_active' => 'boolean',
         ];
     }
+    public function reports(): HasMany
+    {
+        return $this->hasMany(CampaignReport::class)
+            ->orderByDesc('tanggal_penyaluran')
+            ->orderByDesc('id');
+    }
+
+    public function totalDisbursed(): int
+    {
+        if (array_key_exists('disbursed_sum', $this->attributes)) {
+            return (int) ($this->attributes['disbursed_sum'] ?? 0);
+        }
+
+        return (int) $this->reports()->sum('nominal_tersalurkan');
+    }
+
+    public function remainingBalance(): int
+    {
+        return max(0, (int) $this->terkumpul - $this->totalDisbursed());
+    }
+
 
     public function donations(): HasMany
     {
@@ -102,6 +123,10 @@ class Campaign extends Model
             'image' => $this->gambarUrl(),
             'percentage' => $this->progressPercentage(),
             'is_target_reached' => $this->isTargetReached(),
+            'disbursed' => $this->totalDisbursed(),
+            'reports_count' => (int) ($this->reports_count ?? 0),
+            'report_url' => route('donasi.laporan', $this),
+
         ];
     }
 }

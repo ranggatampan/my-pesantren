@@ -1,1059 +1,594 @@
 @use('Illuminate\Support\Facades\Storage')
 
-@php
-    $isCreateError = $errors->any() && old('_form') !== 'edit_campaign';
-    $isEditError = $errors->any() && old('_form') === 'edit_campaign';
-    $reopenCampaign = $isEditError ? $campaigns->firstWhere('id', (int) old('edit_campaign_id')) : null;
-    $shouldReopenEdit = $reopenCampaign !== null;
-    $reopenExpired = $reopenCampaign?->isExpired() ?? false;
-    $reopenReached = $reopenCampaign?->isTargetReached() ?? false;
-    $reopenCanDelete = $reopenCampaign ? $reopenCampaign->all_donations_count === 0 : false;
-    $reopenGambarUrl = $reopenCampaign?->gambarUrl();
-@endphp
-
 <x-layouts.dashboard
     title="Manajemen Donasi"
-    subtitle="Kelola campaign donasi dan wakaf pesantren serta pantau riwayat donatur yang terhubung ke saldo E-Wallet."
+    subtitle="Kelola campaign donasi dan verifikasi transaksi donatur."
+    :hide-header="true"
 >
-    <section class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan donasi">
-        <article class="rounded-2xl border border-pine-100 bg-white p-5 shadow-[0_18px_40px_-36px_rgba(6,37,26,0.6)]">
-            <div class="flex items-start justify-between gap-3">
-                <span class="grid h-11 w-11 place-items-center rounded-xl bg-pine-50 text-pine-700">
-                    <x-icon name="heart" class="h-5 w-5" />
-                </span>
-                <span class="rounded-full bg-pine-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-pine-700">
-                    Campaign
-                </span>
-            </div>
-            <p class="mt-4 text-2xl font-semibold tracking-tight text-pine-950">{{ $summary['campaignAktif'] }}</p>
-            <p class="mt-1 text-sm text-pine-900/55">
-                Campaign aktif{{ $summary['campaignTercapai'] > 0 ? ' · '.$summary['campaignTercapai'].' tercapai' : '' }}
-            </p>
-        </article>
-
-        <article class="rounded-2xl border border-pine-100 bg-white p-5 shadow-[0_18px_40px_-36px_rgba(6,37,26,0.6)]">
-            <div class="flex items-start justify-between gap-3">
-                <span class="grid h-11 w-11 place-items-center rounded-xl bg-pine-50 text-pine-700">
-                    <x-icon name="banknote" class="h-5 w-5" />
-                </span>
-                <span class="rounded-full bg-pine-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-pine-700">
-                    Terkumpul
-                </span>
-            </div>
-            <p class="mt-4 text-2xl font-semibold tracking-tight text-pine-950">
-                <x-rupiah :value="$summary['totalTerkumpul']" />
-            </p>
-            <p class="mt-1 text-sm text-pine-900/55">Total dana terkumpul</p>
-        </article>
-
-        <article class="rounded-2xl border border-pine-100 bg-white p-5 shadow-[0_18px_40px_-36px_rgba(6,37,26,0.6)]">
-            <div class="flex items-start justify-between gap-3">
-                <span class="grid h-11 w-11 place-items-center rounded-xl bg-pine-50 text-pine-700">
-                    <x-icon name="users" class="h-5 w-5" />
-                </span>
-                <span class="rounded-full bg-sand-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-sand-600">
-                    Berhasil
-                </span>
-            </div>
-            <p class="mt-4 text-2xl font-semibold tracking-tight text-pine-950">{{ $summary['donasiBerhasil'] }}</p>
-            <p class="mt-1 text-sm text-pine-900/55">Transaksi donasi berhasil</p>
-        </article>
-
-        <article class="rounded-2xl border border-pine-100 bg-white p-5 shadow-[0_18px_40px_-36px_rgba(6,37,26,0.6)]">
-            <div class="flex items-start justify-between gap-3">
-                <span class="grid h-11 w-11 place-items-center rounded-xl bg-sand-100 text-sand-600">
-                    <x-icon name="clock" class="h-5 w-5" />
-                </span>
-                <span class="rounded-full bg-sand-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-sand-600">
-                    Pending
-                </span>
-            </div>
-            <p class="mt-4 text-2xl font-semibold tracking-tight text-pine-950">{{ $summary['menungguVerifikasi'] }}</p>
-            <p class="mt-1 text-sm text-pine-900/55">Menunggu verifikasi admin</p>
-        </article>
-    </section>
-
-    <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="pending-donasi-heading">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
-            <div>
-                <h2 id="pending-donasi-heading" class="text-lg font-semibold tracking-tight text-pine-950">Menunggu verifikasi</h2>
-                <p class="mt-1 text-sm text-pine-900/55">
-                    Donasi publik belum menambah dana terkumpul. Setujui setelah bukti transfer sesuai.
-                </p>
-            </div>
-            <span class="badge bg-sand-100 text-sand-600">
-                <x-icon name="clock" class="h-3.5 w-3.5" />
-                {{ $pendingDonations->count() }} pending
+    {{-- 4 Kartu Ringkasan Atas --}}
+    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan donasi">
+        <article class="dash-card-forest dash-card-kpi flex items-center gap-3.5 rounded-2xl px-5 py-5 text-white">
+            <span class="relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-white">
+                <x-icon name="heart" class="h-5 w-5" />
             </span>
-        </div>
+            <div class="relative z-10 min-w-0">
+                <p class="text-2xl font-bold tabular-nums">{{ $summary['campaignAktif'] }}</p>
+                <p class="text-xs text-white/80">Campaign aktif</p>
+            </div>
+        </article>
 
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[960px] text-left text-sm">
-                <thead>
-                    <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
-                        <th scope="col" class="px-6 py-3">Donatur</th>
-                        <th scope="col" class="px-6 py-3">Campaign</th>
-                        <th scope="col" class="px-6 py-3">Nominal</th>
-                        <th scope="col" class="px-6 py-3">Metode</th>
-                        <th scope="col" class="px-6 py-3">Bukti</th>
-                        <th scope="col" class="px-6 py-3">Tanggal</th>
-                        <th scope="col" class="px-6 py-3 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-pine-100">
-                    @forelse ($pendingDonations as $donation)
-                        <tr class="transition hover:bg-pine-50/40">
-                            <td class="px-6 py-4">
-                                <p class="font-semibold text-pine-950">{{ $donation->nama_donatur ?? $donation->user?->name ?? 'Tamu' }}</p>
-                                <p class="mt-0.5 text-xs text-pine-900/50">{{ $donation->no_hp_donatur ?? $donation->user?->email ?? 'Tanpa kontak' }}</p>
-                                @if ($donation->pesan)
-                                    <p class="mt-1 max-w-xs text-xs italic text-pine-900/60">"{{ $donation->pesan }}"</p>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 text-pine-900/70">{{ $donation->campaign?->judul ?? 'Campaign dihapus' }}</td>
-                            <td class="px-6 py-4 font-semibold text-pine-950">
-                                <x-rupiah :value="$donation->nominal" />
-                            </td>
-                            <td class="px-6 py-4 text-pine-900/70">{{ $donation->metode_pembayaran ?? '—' }}</td>
-                            <td class="px-6 py-4">
-                                @if ($donation->bukti_transfer)
-                                    <a
-                                        href="{{ Storage::disk('public')->url($donation->bukti_transfer) }}"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
-                                    >
-                                        <x-icon name="eye" class="h-3.5 w-3.5" />
-                                        Lihat Bukti
-                                    </a>
-                                @else
-                                    <span class="text-xs text-pine-900/45">Tidak ada</span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 text-pine-900/70">
-                                {{ $donation->created_at->locale('id')->translatedFormat('d M Y, H:i') }} WIB
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex flex-wrap items-center justify-end gap-1.5">
-                                    <form method="POST" action="{{ route('admin.donasi.verifikasi', $donation) }}" onsubmit="return confirm('Setujui donasi ini? Dana akan ditambahkan ke campaign.')">
-                                        @csrf
-                                        @method('PATCH')
+        <article class="dash-card-forest dash-card-kpi flex items-center gap-3.5 rounded-2xl px-5 py-5 text-white">
+            <span class="relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-white">
+                <x-icon name="banknote" class="h-5 w-5" />
+            </span>
+            <div class="relative z-10 min-w-0">
+                <p class="truncate text-xl font-bold tabular-nums sm:text-2xl">
+                    <x-rupiah :value="$summary['totalTerkumpul']" />
+                </p>
+                <p class="text-xs text-white/80">Total dana terkumpul</p>
+            </div>
+        </article>
 
-                                        <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
-                                            <x-icon name="check" class="h-3.5 w-3.5" />
-                                            Setujui
-                                        </button>
-                                    </form>
+        <article class="dash-card-forest dash-card-kpi flex items-center gap-3.5 rounded-2xl px-5 py-5 text-white">
+            <span class="relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-white">
+                <x-icon name="check-circle" class="h-5 w-5" />
+            </span>
+            <div class="relative z-10 min-w-0">
+                <p class="text-2xl font-bold tabular-nums">{{ $summary['donasiBerhasil'] }}</p>
+                <p class="text-xs text-white/80">Transaksi donasi berhasil</p>
+            </div>
+        </article>
 
-                                    <form method="POST" action="{{ route('admin.donasi.tolak', $donation) }}" onsubmit="return confirm('Tolak donasi ini? Dana tidak akan ditambahkan ke campaign.')">
-                                        @csrf
-                                        @method('PATCH')
-
-                                        <button type="submit" class="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700">
-                                            <x-icon name="close" class="h-3.5 w-3.5" />
-                                            Tolak
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="px-6 py-12 text-center">
-                                <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-pine-50 text-pine-700">
-                                    <x-icon name="clock" class="h-6 w-6" />
-                                </span>
-                                <p class="mt-3 text-sm font-semibold text-pine-950">Tidak ada donasi pending</p>
-                                <p class="mt-1 text-xs text-pine-900/50">Donasi publik dari landing page akan muncul di sini untuk diverifikasi.</p>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <article class="dash-card-forest dash-card-kpi flex items-center gap-3.5 rounded-2xl px-5 py-5 text-white">
+            <span class="relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-white">
+                <x-icon name="clock" class="h-5 w-5" />
+            </span>
+            <div class="relative z-10 min-w-0">
+                <p class="text-2xl font-bold tabular-nums">{{ $summary['menungguVerifikasi'] }}</p>
+                <p class="text-xs text-white/80">Menunggu verifikasi admin</p>
+            </div>
+        </article>
     </section>
 
-    <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="campaign-form-heading">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
-            <div>
-                <h2 id="campaign-form-heading" class="text-lg font-semibold tracking-tight text-pine-950">Tambah campaign</h2>
-                <p class="mt-1 text-sm text-pine-900/55">
-                    Campaign baru langsung tampil di landing page, halaman donasi, dan portal donasi wali santri bila aktif.
-                </p>
-            </div>
-        </div>
-
-        <form
-            method="POST"
-            action="{{ route('admin.donasi.store') }}"
-            enctype="multipart/form-data"
-            class="grid gap-5 px-6 py-6 sm:grid-cols-2 xl:grid-cols-4 xl:items-start"
-        >
-            @csrf
-            <input type="hidden" name="_form" value="create_campaign">
-
-            <div class="sm:col-span-2">
-                <label for="create-judul" class="mb-2 block text-sm font-semibold text-pine-900">Judul campaign</label>
-                <input
-                    id="create-judul"
-                    name="judul"
-                    type="text"
-                    maxlength="120"
-                    placeholder="Contoh: Renovasi Asrama Putri"
-                    value="{{ $isCreateError ? old('judul') : '' }}"
-                    required
-                    @class([
-                        'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                        'border-red-300' => $isCreateError && $errors->has('judul'),
-                        'border-pine-200' => ! ($isCreateError && $errors->has('judul')),
-                    ])
-                >
-                @if ($isCreateError)
-                    @error('judul')
-                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
-                @endif
-            </div>
-
-            <div>
-                <label for="create-target_dana" class="mb-2 block text-sm font-semibold text-pine-900">Target dana (Rp)</label>
-                <input
-                    id="create-target_dana"
-                    name="target_dana"
-                    type="number"
-                    min="100000"
-                    max="10000000000"
-                    step="1000"
-                    inputmode="numeric"
-                    placeholder="Contoh: 250000000"
-                    value="{{ $isCreateError ? old('target_dana') : '' }}"
-                    required
-                    @class([
-                        'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                        'border-red-300' => $isCreateError && $errors->has('target_dana'),
-                        'border-pine-200' => ! ($isCreateError && $errors->has('target_dana')),
-                    ])
-                >
-                @if ($isCreateError)
-                    @error('target_dana')
-                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
-                @endif
-            </div>
-
-            <div>
-                <label for="create-batas_waktu" class="mb-2 block text-sm font-semibold text-pine-900">Batas waktu</label>
-                <input
-                    id="create-batas_waktu"
-                    name="batas_waktu"
-                    type="date"
-                    value="{{ $isCreateError ? old('batas_waktu') : '' }}"
-                    required
-                    @class([
-                        'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                        'border-red-300' => $isCreateError && $errors->has('batas_waktu'),
-                        'border-pine-200' => ! ($isCreateError && $errors->has('batas_waktu')),
-                    ])
-                >
-                @if ($isCreateError)
-                    @error('batas_waktu')
-                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
-                @endif
-            </div>
-
-            <div>
-                <label for="create-kategori" class="mb-2 block text-sm font-semibold text-pine-900">Kategori</label>
-                <input
-                    id="create-kategori"
-                    name="kategori"
-                    type="text"
-                    maxlength="40"
-                    placeholder="Contoh: Pendidikan"
-                    value="{{ $isCreateError ? old('kategori', 'Donasi') : 'Donasi' }}"
-                    @class([
-                        'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                        'border-red-300' => $isCreateError && $errors->has('kategori'),
-                        'border-pine-200' => ! ($isCreateError && $errors->has('kategori')),
-                    ])
-                >
-                @if ($isCreateError)
-                    @error('kategori')
-                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
-                @endif
-            </div>
-
-            <div>
-                <label for="create-ikon" class="mb-2 block text-sm font-semibold text-pine-900">Ikon</label>
-                <div class="relative">
-                    <select
-                        id="create-ikon"
-                        name="ikon"
-                        class="w-full appearance-none rounded-xl border border-pine-200 bg-white px-4 py-3 pr-10 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
-                    >
-                        @foreach ($ikonOptions as $ikon)
-                            <option value="{{ $ikon }}" @selected(($isCreateError ? old('ikon', 'heart') : 'heart') === $ikon)>{{ $ikon }}</option>
-                        @endforeach
-                    </select>
-                    <span class="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-pine-700" aria-hidden="true">
-                        <x-icon name="chevron-down" class="h-4 w-4" />
+    {{-- Grid Utama: Daftar & Riwayat (Kiri) + Tambah Campaign Baru (Kanan) --}}
+    <div class="mt-6 grid gap-6 lg:grid-cols-12 lg:items-start">
+        {{-- KOLOM KIRI --}}
+        <div class="space-y-6 lg:col-span-7">
+            {{-- 1. Daftar Campaign --}}
+            <section class="dash-card-plain rounded-3xl p-6 text-white" aria-labelledby="daftar-campaign-heading">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="daftar-campaign-heading" class="text-xl font-bold tracking-tight">Daftar Campaign</h2>
+                    <span class="rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold text-white">
+                        {{ $campaigns->count() }} campaign
                     </span>
                 </div>
-                @if ($isCreateError)
-                    @error('ikon')
-                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
-                @endif
-            </div>
 
-            <div class="sm:col-span-2">
-                <label for="create-gambar" class="mb-2 block text-sm font-semibold text-pine-900">Foto campaign <span class="font-normal text-pine-900/50">(opsional)</span></label>
-                <input
-                    id="create-gambar"
-                    name="gambar"
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.webp"
-                    @class([
-                        'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-pine-950 shadow-sm outline-none transition file:mr-3 file:rounded-lg file:border-0 file:bg-pine-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-pine-800 hover:file:bg-pine-100 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                        'border-red-300' => $isCreateError && $errors->has('gambar'),
-                        'border-pine-200' => ! ($isCreateError && $errors->has('gambar')),
-                    ])
-                >
-                <p class="mt-1.5 text-[11px] text-pine-900/50">Format JPG, JPEG, PNG, atau WEBP, maksimal 2 MB.</p>
-                @if ($isCreateError)
-                    @error('gambar')
-                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
-                @endif
-            </div>
-
-            <div class="sm:col-span-2 xl:col-span-3">
-                <label for="create-deskripsi" class="mb-2 block text-sm font-semibold text-pine-900">Deskripsi</label>
-                <textarea
-                    id="create-deskripsi"
-                    name="deskripsi"
-                    rows="3"
-                    maxlength="2000"
-                    placeholder="Jelaskan tujuan campaign dan peruntukan dana secara singkat"
-                    required
-                    @class([
-                        'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                        'border-red-300' => $isCreateError && $errors->has('deskripsi'),
-                        'border-pine-200' => ! ($isCreateError && $errors->has('deskripsi')),
-                    ])
-                >{{ $isCreateError ? old('deskripsi') : '' }}</textarea>
-                @if ($isCreateError)
-                    @error('deskripsi')
-                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
-                @endif
-            </div>
-
-            <div class="flex flex-col justify-end gap-3 sm:col-span-2 xl:col-span-1 xl:pt-7">
-                <label class="flex items-center gap-2 text-sm font-medium text-pine-900/70">
-                    <input type="hidden" name="is_active" value="0">
-                    <input
-                        type="checkbox"
-                        name="is_active"
-                        value="1"
-                        @checked($isCreateError ? (bool) old('is_active') : true)
-                        class="h-4 w-4 rounded border-pine-300 text-pine-700 focus:ring-pine-500"
-                    >
-                    Campaign aktif
-                </label>
-
-                <button type="submit" class="btn btn-primary w-full justify-center">
-                    Tambah campaign
-                    <x-icon name="plus" class="h-4 w-4" />
-                </button>
-            </div>
-        </form>
-    </section>
-
-    <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="campaign-list-heading">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
-            <div>
-                <h2 id="campaign-list-heading" class="text-lg font-semibold tracking-tight text-pine-950">Daftar campaign</h2>
-                <p class="mt-1 text-sm text-pine-900/55">
-                    Seluruh campaign donasi. Campaign yang mencapai 100% berstatus Tercapai namun tetap dibuka hingga ditutup manual atau melewati batas waktu.
-                </p>
-            </div>
-            <span class="badge bg-pine-50 text-pine-700">
-                <x-icon name="target" class="h-3.5 w-3.5" />
-                {{ $campaigns->count() }} campaign
-            </span>
-        </div>
-
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[980px] text-left text-sm">
-                <thead>
-                    <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
-                        <th scope="col" class="px-6 py-3">Campaign</th>
-                        <th scope="col" class="px-6 py-3">Target</th>
-                        <th scope="col" class="px-6 py-3">Terkumpul</th>
-                        <th scope="col" class="px-6 py-3">Batas waktu</th>
-                        <th scope="col" class="px-6 py-3">Status</th>
-                        <th scope="col" class="px-6 py-3 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-pine-100">
-                    @forelse ($campaigns as $campaign)
-                        @php
-                            $isOpen = $campaign->isOpen();
-                            $isExpired = $campaign->isExpired();
-                            $isReached = $campaign->isTargetReached();
-                            $canDelete = $campaign->all_donations_count === 0;
-                            $gambarUrl = $campaign->gambarUrl();
-                        @endphp
-                        <tr class="transition hover:bg-pine-50/40">
-                            <td class="px-6 py-4">
-                                <div class="flex items-start gap-3">
-                                    @if ($gambarUrl)
-                                        <img
-                                            src="{{ $gambarUrl }}"
-                                            alt="{{ $campaign->judul }}"
-                                            class="h-10 w-10 shrink-0 rounded-lg border border-pine-100 object-cover"
-                                        >
-                                    @else
-                                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-pine-50 text-pine-700">
-                                            <x-icon :name="$campaign->ikon" class="h-4 w-4" />
+                <div class="mt-4 overflow-x-auto">
+                    <table class="w-full min-w-[640px] text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-white/15 text-[11px] font-semibold uppercase tracking-wide text-white/75">
+                                <th scope="col" class="pb-2.5 pr-4">Campaign</th>
+                                <th scope="col" class="pb-2.5 pr-4">Target</th>
+                                <th scope="col" class="pb-2.5 pr-4">Terkumpul</th>
+                                <th scope="col" class="pb-2.5 pr-4">Batas Waktu</th>
+                                <th scope="col" class="pb-2.5 pr-4">Status</th>
+                                <th scope="col" class="pb-2.5 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/10">
+                            @forelse ($campaigns as $campaign)
+                                @php($progress = $campaign->progressPercentage())
+                                
+                                <tr>
+                                    <td class="py-3.5 pr-4">
+                                        <p class="font-semibold text-white">{{ $campaign->judul }}</p>
+                                        <p class="text-[11px] text-white/65">{{ $campaign->kategori }} · {{ $campaign->donors_count }} donatur</p>
+                                    </td>
+                                    <td class="py-3.5 pr-4 text-xs font-semibold tabular-nums text-white/90">
+                                        <x-rupiah :value="$campaign->target_dana" />
+                                    </td>
+                                    <td class="py-3.5 pr-4">
+                                        <div class="flex items-center justify-between gap-2 text-xs">
+                                            <span class="font-bold tabular-nums text-white"><x-rupiah :value="$campaign->terkumpul" /></span>
+                                            <span class="text-white/70">{{ $progress }}%</span>
+                                        </div>
+                                        <div class="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-white/15">
+                                            <div class="h-full rounded-full bg-[#22c55e]" style="width: {{ min(100, $progress) }}%"></div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 pr-4 text-xs text-white/80">
+                                        {{ $campaign->batas_waktu ? $campaign->batas_waktu->locale('id')->translatedFormat('d M Y') : '—' }}
+                                    </td>
+                                    <td class="py-3.5 pr-4">
+                                        <span @class([
+                                            'inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold',
+                                            'bg-[#16a34a] text-white' => $campaign->isOpen(),
+                                            'bg-white/20 text-white/80' => ! $campaign->isOpen(),
+                                        ])>
+                                            {{ $campaign->isOpen() ? 'Aktif' : 'Tutup' }}
                                         </span>
-                                    @endif
-                                    <div>
-                                        <p class="font-semibold text-pine-950">{{ $campaign->judul }}</p>
-                                        <p class="mt-0.5 text-xs text-pine-900/50">{{ $campaign->kategori }} &middot; {{ $campaign->donors_count }} donatur</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 font-semibold text-pine-950">
-                                <x-rupiah :value="$campaign->target_dana" />
-                            </td>
-                            <td class="px-6 py-4">
-                                <p class="font-semibold text-pine-950">
-                                    <x-rupiah :value="$campaign->terkumpul" />
-                                </p>
-                                <div class="mt-1.5 flex items-center gap-2">
-                                    <div class="progress-track h-1.5 w-24" role="progressbar" aria-label="Progress {{ $campaign->judul }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $campaign->progressPercentage() }}">
-                                        <span class="progress-fill" style="--progress: {{ $campaign->progressPercentage() }}%"></span>
-                                    </div>
-                                    <span class="text-[11px] font-semibold text-pine-700">{{ $campaign->progressPercentage() }}%</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 text-pine-900/70">
-                                {{ $campaign->batas_waktu->locale('id')->translatedFormat('d M Y') }}
-                                <p class="mt-0.5 text-[11px] text-pine-900/45">
-                                    @if ($isOpen)
-                                        {{ $campaign->daysLeft() === 0 ? 'Hari terakhir' : $campaign->daysLeft().' hari lagi' }}
-                                    @elseif ($isExpired)
-                                        Berakhir
-                                    @else
-                                        Ditutup
-                                    @endif
-                                </p>
-                            </td>
-                            <td class="px-6 py-4">
-                                @if ($isOpen && $isReached)
-                                    <span class="badge bg-emerald-600 text-white">
-                                        <x-icon name="check" class="h-3 w-3" />
-                                        Tercapai
-                                    </span>
-                                    <p class="mt-1 text-[11px] font-medium text-emerald-700">Masih dibuka</p>
-                                @elseif ($isOpen)
-                                    <span class="badge bg-pine-100 text-pine-800">Aktif</span>
-                                @elseif ($campaign->is_active && $isExpired)
-                                    <span class="badge bg-red-100 text-red-700">Kedaluwarsa</span>
-                                @else
-                                    <span class="badge bg-pine-50 text-pine-700">Nonaktif</span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex flex-nowrap items-center justify-end gap-1.5">
-                                    <button
-                                        type="button"
-                                        data-edit-campaign-trigger
-                                        data-campaign-id="{{ $campaign->id }}"
-                                        data-update-url="{{ route('admin.donasi.update', $campaign) }}"
-                                        data-delete-url="{{ route('admin.donasi.destroy', $campaign) }}"
-                                        data-can-delete="{{ $canDelete ? '1' : '0' }}"
-                                        data-judul="{{ $campaign->judul }}"
-                                        data-deskripsi="{{ $campaign->deskripsi }}"
-                                        data-target-dana="{{ $campaign->target_dana }}"
-                                        data-batas-waktu="{{ $campaign->batas_waktu->format('Y-m-d') }}"
-                                        data-kategori="{{ $campaign->kategori }}"
-                                        data-ikon="{{ $campaign->ikon }}"
-                                        data-gambar-url="{{ $gambarUrl ?? '' }}"
-                                        data-is-active="{{ $campaign->is_active ? '1' : '0' }}"
-                                        data-is-expired="{{ $isExpired ? '1' : '0' }}"
-                                        data-is-reached="{{ $isReached ? '1' : '0' }}"
-                                        class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-700 transition hover:border-pine-300 hover:bg-pine-50"
-                                    >
-                                        <x-icon name="pencil" class="h-3.5 w-3.5" />
-                                        Edit
-                                    </button>
-
-                                    @if ($isOpen)
-                                        <form method="POST" action="{{ route('admin.donasi.close', $campaign) }}" onsubmit="return confirm('Tutup campaign ini? Donasi baru tidak akan diterima.')">
-                                            @csrf
-                                            @method('PATCH')
-
-                                            <button type="submit" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-red-700">
-                                                <x-icon name="close" class="h-3.5 w-3.5" />
-                                                Tutup
+                                    </td>
+                                    <td class="py-3.5 text-right">
+                                        <div class="inline-flex items-center justify-end gap-1.5">
+                                            <button
+                                                type="button"
+                                                data-campaign-edit-open
+                                                data-action="{{ route('admin.donasi.update', $campaign) }}"
+                                                data-judul="{{ $campaign->judul }}"
+                                                data-target="{{ $campaign->target_dana }}"
+                                                data-batas="{{ $campaign->batas_waktu ? $campaign->batas_waktu->format('Y-m-d') : '' }}"
+                                                data-kategori="{{ $campaign->kategori }}"
+                                                data-ikon="{{ $campaign->ikon }}"
+                                                data-deskripsi="{{ $campaign->deskripsi ?? '' }}"
+                                                data-active="{{ $campaign->is_active ? '1' : '0' }}"
+                                                class="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#0f3b2e] hover:bg-pine-50"
+                                            >
+                                                Edit
                                             </button>
-                                        </form>
-                                    @elseif (! $campaign->is_active && ! $isExpired)
-                                        <form method="POST" action="{{ route('admin.donasi.activate', $campaign) }}" onsubmit="return confirm('Aktifkan kembali campaign ini agar tampil lagi di portal donasi?')">
-                                            @csrf
-                                            @method('PATCH')
-
-                                            <button type="submit" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-pine-700 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-pine-800">
-                                                <x-icon name="check" class="h-3.5 w-3.5" />
-                                                Aktifkan
+                                            <button
+                                                type="button"
+                                                onclick="openReportModal({{ $campaign->id }}, @js($campaign->judul))"
+                                                class="rounded-full bg-[#e58632] px-3 py-1 text-[11px] font-semibold text-white transition hover:brightness-110"
+                                            >
+                                                + Laporan ({{ $campaign->reports_count ?? 0 }})
                                             </button>
-                                        </form>
-                                    @endif
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
-                                <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-pine-50 text-pine-700">
-                                    <x-icon name="heart" class="h-6 w-6" />
-                                </span>
-                                <p class="mt-3 text-sm font-semibold text-pine-950">Belum ada campaign</p>
-                                <p class="mt-1 text-xs text-pine-900/50">Gunakan formulir di atas untuk membuat campaign donasi pertama.</p>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
+                                            <a
+                                                href="{{ route('donasi.laporan', $campaign) }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="rounded-full border border-white/25 px-3 py-1 text-[11px] font-semibold text-white/90 transition hover:bg-white/10"
+                                            >
+                                                Lihat Publik
+                                            </a>
 
-    <section class="mt-6 rounded-2xl border border-pine-100 bg-white" aria-labelledby="donatur-heading">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-6 py-5">
-            <div>
-                <h2 id="donatur-heading" class="text-lg font-semibold tracking-tight text-pine-950">Riwayat donatur</h2>
-                <p class="mt-1 text-sm text-pine-900/55">Lima puluh donasi terakhir yang masuk melalui portal wali santri.</p>
-            </div>
-            <span class="badge bg-pine-50 text-pine-700">
-                <x-icon name="users" class="h-3.5 w-3.5" />
-                {{ $donations->count() }} donasi
-            </span>
-        </div>
-
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[1040px] text-left text-sm">
-                <thead>
-                    <tr class="border-b border-pine-100 bg-pine-50/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-pine-900/50">
-                        <th scope="col" class="px-6 py-3">Donatur</th>
-                        <th scope="col" class="px-6 py-3">Campaign</th>
-                        <th scope="col" class="px-6 py-3">Tanggal</th>
-                        <th scope="col" class="px-6 py-3">Nominal</th>
-                        <th scope="col" class="px-6 py-3">Metode</th>
-                        <th scope="col" class="px-6 py-3">Bukti</th>
-                        <th scope="col" class="px-6 py-3">Status</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-pine-100">
-                    @forelse ($donations as $donation)
-                        <tr class="transition hover:bg-pine-50/40">
-                            <td class="px-6 py-4">
-                                <p class="font-semibold text-pine-950">{{ $donation->nama_donatur ?? $donation->user?->name ?? 'Tamu' }}</p>
-                                <p class="mt-0.5 text-xs text-pine-900/50">{{ $donation->no_hp_donatur ?? $donation->user?->email ?? 'Tanpa kontak' }}</p>
-                            </td>
-                            <td class="px-6 py-4 text-pine-900/70">{{ $donation->campaign?->judul ?? 'Campaign dihapus' }}</td>
-                            <td class="px-6 py-4 text-pine-900/70">
-                                {{ $donation->created_at->locale('id')->translatedFormat('d M Y, H:i') }} WIB
-                            </td>
-                            <td class="px-6 py-4 font-semibold text-pine-950">
-                                <x-rupiah :value="$donation->nominal" />
-                            </td>
-                            <td class="px-6 py-4 text-pine-900/70">{{ $donation->metode_pembayaran ?? '—' }}</td>
-                            <td class="px-6 py-4">
-                                @if ($donation->bukti_transfer)
-                                    <a
-                                        href="{{ Storage::disk('public')->url($donation->bukti_transfer) }}"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-pine-800 transition hover:bg-pine-50"
-                                    >
-                                        <x-icon name="eye" class="h-3.5 w-3.5" />
-                                        Lihat
-                                    </a>
-                                @else
-                                    <span class="text-xs text-pine-900/45">—</span>
+                                            @if ($campaign->is_active)
+                                                <form method="POST" action="{{ route('admin.donasi.close', $campaign) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/25">Tutup</button>
+                                                </form>
+                                            @else
+                                                <form method="POST" action="{{ route('admin.donasi.activate', $campaign) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="rounded-lg bg-[#bbf7d0] px-2.5 py-1 text-[11px] font-bold text-[#0f3b2e] hover:bg-[#86efac]">Aktifkan</button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                                @if ($campaign->reports->isNotEmpty())
+                                    <tr class="border-b border-white/10 bg-black/15">
+                                        <td colspan="6" class="py-3 pr-2 text-xs text-white/85">
+                                            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                                <span class="font-semibold text-white">
+                                                    Tersalurkan: Rp {{ number_format($campaign->totalDisbursed(), 0, ',', '.') }}
+                                                </span>
+                                                <span class="text-white/70">
+                                                    Sisa Saldo: Rp {{ number_format($campaign->remainingBalance(), 0, ',', '.') }}
+                                                </span>
+                                            </div>
+                                            <ul class="space-y-1.5">
+                                                @foreach ($campaign->reports->take(3) as $report)
+                                                    <li class="flex items-center justify-between gap-3">
+                                                        <span class="truncate">
+                                                            {{ $report->tanggal_penyaluran->format('d/m/Y') }} &mdash; {{ $report->judul }}
+                                                            (Rp {{ number_format($report->nominal_tersalurkan, 0, ',', '.') }})
+                                                        </span>
+                                                        <form action="{{ route('admin.donasi.laporan.destroy', $report) }}" method="POST" onsubmit="return confirm('Hapus laporan ini?')">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="shrink-0 text-[11px] font-semibold text-red-300 hover:text-red-200">
+                                                                Hapus
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </td>
+                                    </tr>
                                 @endif
-                            </td>
-                            <td class="px-6 py-4">
-                                <span @class([
-                                    'badge',
-                                    'bg-sand-100 text-sand-600' => $donation->status->value === 'pending',
-                                    'bg-pine-100 text-pine-800' => $donation->status->value === 'terverifikasi',
-                                    'bg-red-100 text-red-700' => $donation->status->value === 'ditolak',
-                                ])>
-                                    {{ $donation->status->label() }}
-                                </span>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="px-6 py-12 text-center">
-                                <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-pine-50 text-pine-700">
-                                    <x-icon name="users" class="h-6 w-6" />
-                                </span>
-                                <p class="mt-3 text-sm font-semibold text-pine-950">Belum ada donasi</p>
-                                <p class="mt-1 text-xs text-pine-900/50">Donasi wali santri akan muncul di sini setelah campaign berjalan.</p>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="py-10 text-center text-sm text-white/75">
+                                    
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
 
-    <div
-        id="edit-campaign-modal"
-        data-reopen="{{ $shouldReopenEdit ? '1' : '0' }}"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="edit-campaign-modal-title"
-        @class([
-            'fixed inset-0 z-[80] items-center justify-center p-4 sm:p-6',
-            'flex' => $shouldReopenEdit,
-            'hidden' => ! $shouldReopenEdit,
-        ])
-    >
-        <div class="absolute inset-0 bg-pine-950/60 backdrop-blur-sm" data-edit-modal-close aria-hidden="true"></div>
-
-        <div class="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[2rem] bg-white p-6 shadow-2xl sm:p-8">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-pine-700">Manajemen Campaign</p>
-                    <h2 id="edit-campaign-modal-title" class="mt-1 text-2xl font-semibold tracking-tight text-pine-950">Edit campaign</h2>
-                    <p id="edit-campaign-subtitle" class="mt-1 text-sm text-pine-900/60">
-                        {{ $reopenCampaign ? 'Perbarui data "'.$reopenCampaign->judul.'".' : 'Perbarui informasi campaign donasi.' }}
-                    </p>
+            {{-- 2. Riwayat Donatur (scroll rapi 5 baris) --}}
+            <section class="dash-card-plain rounded-3xl p-6 text-white" aria-labelledby="riwayat-donatur-heading">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="riwayat-donatur-heading" class="text-xl font-bold tracking-tight">Riwayat Donatur</h2>
+                    <span class="rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold text-white">
+                        {{ $donations->count() }} transaksi
+                    </span>
                 </div>
 
-                <button
-                    type="button"
-                    data-edit-modal-close
-                    aria-label="Tutup modal edit campaign"
-                    class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-pine-100 bg-white text-pine-700 transition hover:bg-pine-50"
-                >
+                <div class="dash-scroll-light mt-4 pr-2" style="max-height: 320px; overflow: auto;">
+                    <table class="w-full min-w-[660px] text-left text-sm">
+                        <thead class="sticky top-0 z-10" style="background-color: #103d30;">
+                            <tr class="border-b border-white/15 text-[11px] font-semibold uppercase tracking-wide text-white/75">
+                                <th scope="col" class="pb-2.5 pr-4">Donatur</th>
+                                <th scope="col" class="pb-2.5 pr-4">Campaign</th>
+                                <th scope="col" class="pb-2.5 pr-4">Tanggal</th>
+                                <th scope="col" class="pb-2.5 pr-4">Nominal</th>
+                                <th scope="col" class="pb-2.5 pr-4">Metode</th>
+                                <th scope="col" class="pb-2.5 text-right">Status / Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/10">
+                            @forelse ($donations as $donation)
+                                <tr>
+                                    <td class="py-3 pr-4">
+                                        <p class="font-semibold text-white">{{ $donation->nama_donatur ?: ($donation->user->name ?? 'Hamba Allah') }}</p>
+                                        @if ($donation->no_hp_donatur)
+                                            <p class="text-[11px] text-white/65">{{ $donation->no_hp_donatur }}</p>
+                                        @endif
+                                    </td>
+                                    <td class="py-3 pr-4 text-xs text-white/85">{{ $donation->campaign->judul ?? '—' }}</td>
+                                    <td class="py-3 pr-4 text-xs text-white/75">{{ $donation->created_at->locale('id')->translatedFormat('d M Y') }}</td>
+                                    <td class="py-3 pr-4 font-bold tabular-nums text-white"><x-rupiah :value="$donation->nominal" /></td>
+                                    <td class="py-3 pr-4 text-xs text-white/80">
+                                        <p>{{ $donation->metode_pembayaran ?? '—' }}</p>
+                                        @if ($donation->bukti_transfer)
+                                            <a
+                                                href="{{ Storage::disk('public')->url($donation->bukti_transfer) }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="mt-1 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#0f3b2e]"
+                                            >
+                                                <x-icon name="eye" class="h-3 w-3" />
+                                                Bukti
+                                            </a>
+                                        @endif
+                                    </td>
+                                    <td class="py-3 text-right">
+                                        @if ($donation->status->value === 'pending')
+                                            <div class="inline-flex flex-col items-end gap-1">
+                                                <span class="rounded-full bg-[#fde68a] px-2.5 py-0.5 text-[10px] font-bold text-[#78350f]">Menunggu</span>
+                                                <div class="flex gap-1">
+                                                    <form method="POST" action="{{ route('admin.donasi.verifikasi', $donation) }}">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit" class="rounded-full bg-[#bbf7d0] px-2.5 py-0.5 text-[10px] font-bold text-[#0f3b2e]">Verifikasi</button>
+                                                    </form>
+                                                    <form method="POST" action="{{ route('admin.donasi.tolak', $donation) }}">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit" class="rounded-full bg-[#9e1b1b] px-2.5 py-0.5 text-[10px] font-bold text-white">Tolak</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        @else
+                                            <span @class([
+                                                'inline-flex rounded-full px-3 py-0.5 text-[11px] font-bold',
+                                                'bg-[#bbf7d0] text-[#0f3b2e]' => $donation->status->value === 'terverifikasi',
+                                                'bg-red-200 text-red-900' => $donation->status->value === 'ditolak',
+                                            ])>
+                                                {{ $donation->status->label() }}
+                                            </span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="py-12 text-center">
+                                        <span class="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-white/75">
+                                            <x-icon name="users" class="h-6 w-6" />
+                                        </span>
+                                        <p class="mt-3 text-sm font-bold text-white">Belum ada donasi</p>
+                                        <p class="mt-1 text-xs text-white/70">Donasi akan muncul di sini setelah campaign berjalan.</p>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        {{-- KOLOM KANAN: Tambah Campaign Baru --}}
+        <section class="dash-card-forest rounded-3xl p-6 text-white lg:sticky lg:top-6 lg:col-span-5" aria-labelledby="tambah-campaign-heading">
+            <div class="relative z-10">
+                <h2 id="tambah-campaign-heading" class="text-xl font-bold tracking-tight">Tambah Campaign Baru</h2>
+                <p class="mt-1 text-xs text-white/75">Campaign baru langsung tampil di landing page dan portal donasi.</p>
+
+                <form method="POST" action="{{ route('admin.donasi.store') }}" enctype="multipart/form-data" class="mt-5 space-y-4">
+                    @csrf
+
+                    @if ($errors->any() && old('_form') !== 'edit_campaign')
+                        <div class="rounded-xl bg-red-500/20 px-3.5 py-2.5 text-xs text-red-100 ring-1 ring-red-300/40" role="alert">
+                            {{ $errors->first() }}
+                        </div>
+                    @endif
+
+                    <div>
+                        <label for="judul" class="mb-1.5 block text-xs font-semibold text-white">Judul campaign</label>
+                        <input
+                            id="judul"
+                            name="judul"
+                            type="text"
+                            value="{{ old('judul') }}"
+                            placeholder="Contoh: Renovasi Asrama Putri"
+                            required
+                            class="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-[#6b7d75] outline-none focus:ring-2 focus:ring-[#e58632]"
+                        >
+                    </div>
+
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div>
+                            <label for="target_dana" class="mb-1.5 block text-xs font-semibold text-white">Target dana (Rp)</label>
+                            <input
+                                id="target_dana"
+                                name="target_dana"
+                                type="number"
+                                min="10000"
+                                step="1000"
+                                value="{{ old('target_dana') }}"
+                                placeholder="Contoh: 250000000"
+                                required
+                                class="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-[#6b7d75] outline-none focus:ring-2 focus:ring-[#e58632]"
+                            >
+                        </div>
+                        <div>
+                            <label for="batas_waktu" class="mb-1.5 block text-xs font-semibold text-white">Batas waktu</label>
+                            <input
+                                id="batas_waktu"
+                                name="batas_waktu"
+                                type="date"
+                                value="{{ old('batas_waktu') }}"
+                                required
+                                class="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:ring-2 focus:ring-[#e58632]"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div>
+                            <label for="kategori" class="mb-1.5 block text-xs font-semibold text-white">Kategori</label>
+                            <select id="kategori" name="kategori" required class="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:ring-2 focus:ring-[#e58632]">
+                                @foreach (['Donasi', 'Pendidikan', 'Infrastruktur', 'Sosial', 'Dakwah'] as $kat)
+                                    <option value="{{ $kat }}" @selected(old('kategori', 'Donasi') === $kat)>{{ $kat }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ikon" class="mb-1.5 block text-xs font-semibold text-white">Ikon</label>
+                            <select id="ikon" name="ikon" required class="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:ring-2 focus:ring-[#e58632]">
+                                @foreach ($ikonOptions as $iconKey => $iconLabel)
+                                    <option value="{{ is_string($iconKey) ? $iconKey : $iconLabel }}" @selected(old('ikon', 'heart') === (is_string($iconKey) ? $iconKey : $iconLabel))>
+                                        {{ is_string($iconLabel) ? $iconLabel : ucfirst($iconLabel) }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="gambar" class="mb-1.5 block text-xs font-semibold text-white">Foto campaign (opsional)</label>
+                        <input
+                            id="gambar"
+                            name="gambar"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            class="w-full rounded-xl bg-white px-3 py-2 text-xs text-ink file:mr-3 file:rounded-md file:border file:border-gray-300 file:bg-gray-100 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-ink"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="deskripsi" class="mb-1.5 block text-xs font-semibold text-white">Deskripsi singkat campaign</label>
+                        <textarea
+                            id="deskripsi"
+                            name="deskripsi"
+                            rows="3"
+                            placeholder="Jelaskan tujuan campaign..."
+                            required
+                            class="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-[#6b7d75] outline-none focus:ring-2 focus:ring-[#e58632]"
+                        >{{ old('deskripsi') }}</textarea>
+                    </div>
+
+                    <label class="flex items-center gap-2 text-xs font-medium text-white/90">
+                        <input type="checkbox" name="is_active" value="1" checked class="h-4 w-4 rounded accent-[#2f9bff]">
+                        Campaign aktif
+                    </label>
+
+                    <button type="submit" class="btn-dash-orange flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold shadow-md">
+                        <x-icon name="plus" class="h-4 w-4" />
+                        Tambah campaign
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    {{-- MODAL Edit Campaign --}}
+    <div id="campaign-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="campaign-edit-title">
+        <div class="absolute inset-0 bg-[#06251a]/65 backdrop-blur-sm" data-campaign-edit-close aria-hidden="true"></div>
+        <div class="relative z-10 max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-3 border-b border-pine-100 pb-4">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-[#2f6f58]">Perbarui Data</p>
+                    <h3 id="campaign-edit-title" class="mt-1 text-lg font-bold text-[#0f3b2e]">Edit Campaign</h3>
+                </div>
+                <button type="button" data-campaign-edit-close class="grid h-9 w-9 place-items-center rounded-full border border-pine-100 text-[#0f3b2e] hover:bg-pine-50" aria-label="Tutup">
                     <x-icon name="close" class="h-4 w-4" />
                 </button>
             </div>
 
-            <div
-                id="edit-expired-notice"
-                @class([
-                    'mt-5 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900',
-                    'hidden' => ! $reopenExpired,
-                ])
-            >
-                <x-icon name="clock" class="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                <p>
-                    Campaign ini sudah kedaluwarsa. Untuk mengaktifkannya kembali, majukan <strong>batas waktu</strong> minimal ke hari ini dan pastikan kotak <strong>Campaign aktif</strong> dicentang. Anda tetap dapat menyimpan perubahan teks tanpa mengubah tanggal.
-                </p>
-            </div>
-
-            <div
-                id="edit-reached-notice"
-                @class([
-                    'mt-4 flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs leading-relaxed text-emerald-900',
-                    'hidden' => ! $reopenReached,
-                ])
-            >
-                <x-icon name="check" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-                <p>
-                    Target dana awal sudah tercapai. Campaign tetap dibuka untuk donasi tambahan sampai batas waktu berakhir atau Anda menghapus centang <strong>Campaign aktif</strong>.
-                </p>
-            </div>
-
-            <form
-                id="edit-campaign-form"
-                method="POST"
-                action="{{ $reopenCampaign ? route('admin.donasi.update', $reopenCampaign) : '' }}"
-                enctype="multipart/form-data"
-                class="mt-6 grid gap-5 sm:grid-cols-2"
-            >
+            <form id="campaign-edit-form" method="POST" action="#" enctype="multipart/form-data" class="mt-5 space-y-4">
                 @csrf
                 @method('PATCH')
                 <input type="hidden" name="_form" value="edit_campaign">
-                <input type="hidden" id="edit-campaign-id" name="edit_campaign_id" value="{{ $isEditError ? old('edit_campaign_id') : '' }}">
-
-                <div class="sm:col-span-2">
-                    <label for="edit-judul" class="mb-2 block text-sm font-semibold text-pine-900">Judul campaign</label>
-                    <input
-                        id="edit-judul"
-                        name="judul"
-                        type="text"
-                        maxlength="120"
-                        value="{{ $isEditError ? old('judul') : '' }}"
-                        required
-                        @class([
-                            'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                            'border-red-300' => $isEditError && $errors->has('judul'),
-                            'border-pine-200' => ! ($isEditError && $errors->has('judul')),
-                        ])
-                    >
-                    @if ($isEditError)
-                        @error('judul')
-                            <p data-edit-error class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                        @enderror
-                    @endif
-                </div>
 
                 <div>
-                    <label for="edit-target_dana" class="mb-2 block text-sm font-semibold text-pine-900">Target dana (Rp)</label>
-                    <input
-                        id="edit-target_dana"
-                        name="target_dana"
-                        type="number"
-                        min="100000"
-                        max="10000000000"
-                        step="1000"
-                        inputmode="numeric"
-                        value="{{ $isEditError ? old('target_dana') : '' }}"
-                        required
-                        @class([
-                            'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                            'border-red-300' => $isEditError && $errors->has('target_dana'),
-                            'border-pine-200' => ! ($isEditError && $errors->has('target_dana')),
-                        ])
-                    >
-                    @if ($isEditError)
-                        @error('target_dana')
-                            <p data-edit-error class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                        @enderror
-                    @endif
+                    <label for="edit_judul_c" class="mb-1 block text-xs font-semibold text-[#0f3b2e]">Judul campaign</label>
+                    <input id="edit_judul_c" name="judul" type="text" required class="w-full rounded-xl border border-pine-200 px-3.5 py-2.5 text-sm text-ink outline-none focus:border-[#0f3b2e]">
                 </div>
-
-                <div>
-                    <label for="edit-batas_waktu" class="mb-2 block text-sm font-semibold text-pine-900">Batas waktu</label>
-                    <input
-                        id="edit-batas_waktu"
-                        name="batas_waktu"
-                        type="date"
-                        value="{{ $isEditError ? old('batas_waktu') : '' }}"
-                        required
-                        @class([
-                            'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                            'border-red-300' => $isEditError && $errors->has('batas_waktu'),
-                            'border-pine-200' => ! ($isEditError && $errors->has('batas_waktu')),
-                        ])
-                    >
-                    <p class="mt-1.5 text-[11px] text-pine-900/50">Majukan minimal hari ini agar campaign kembali aktif.</p>
-                    @if ($isEditError)
-                        @error('batas_waktu')
-                            <p data-edit-error class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
-                        @enderror
-                    @endif
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <label for="edit_target_c" class="mb-1 block text-xs font-semibold text-[#0f3b2e]">Target dana (Rp)</label>
+                        <input id="edit_target_c" name="target_dana" type="number" min="10000" required class="w-full rounded-xl border border-pine-200 px-3.5 py-2.5 text-sm text-ink outline-none focus:border-[#0f3b2e]">
+                    </div>
+                    <div>
+                        <label for="edit_batas_c" class="mb-1 block text-xs font-semibold text-[#0f3b2e]">Batas waktu</label>
+                        <input id="edit_batas_c" name="batas_waktu" type="date" required class="w-full rounded-xl border border-pine-200 px-3.5 py-2.5 text-sm text-ink outline-none focus:border-[#0f3b2e]">
+                    </div>
                 </div>
-
-                <div>
-                    <label for="edit-kategori" class="mb-2 block text-sm font-semibold text-pine-900">Kategori</label>
-                    <input
-                        id="edit-kategori"
-                        name="kategori"
-                        type="text"
-                        maxlength="40"
-                        value="{{ $isEditError ? old('kategori') : '' }}"
-                        @class([
-                            'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                            'border-red-300' => $isEditError && $errors->has('kategori'),
-                            'border-pine-200' => ! ($isEditError && $errors->has('kategori')),
-                        ])
-                    >
-                    @if ($isEditError)
-                        @error('kategori')
-                            <p data-edit-error class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                        @enderror
-                    @endif
-                </div>
-
-                <div>
-                    <label for="edit-ikon" class="mb-2 block text-sm font-semibold text-pine-900">Ikon</label>
-                    <div class="relative">
-                        <select
-                            id="edit-ikon"
-                            name="ikon"
-                            class="w-full appearance-none rounded-xl border border-pine-200 bg-white px-4 py-3 pr-10 text-sm text-pine-950 shadow-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15"
-                        >
-                            @foreach ($ikonOptions as $ikon)
-                                <option value="{{ $ikon }}" @selected($isEditError && old('ikon') === $ikon)>{{ $ikon }}</option>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <label for="edit_kategori_c" class="mb-1 block text-xs font-semibold text-[#0f3b2e]">Kategori</label>
+                        <select id="edit_kategori_c" name="kategori" required class="w-full rounded-xl border border-pine-200 px-3.5 py-2.5 text-sm text-ink outline-none">
+                            @foreach (['Donasi', 'Pendidikan', 'Infrastruktur', 'Sosial', 'Dakwah'] as $kat)
+                                <option value="{{ $kat }}">{{ $kat }}</option>
                             @endforeach
                         </select>
-                        <span class="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-pine-700" aria-hidden="true">
-                            <x-icon name="chevron-down" class="h-4 w-4" />
-                        </span>
                     </div>
-                    @if ($isEditError)
-                        @error('ikon')
-                            <p data-edit-error class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                        @enderror
-                    @endif
-                </div>
-
-                <div class="sm:col-span-2">
-                    <label for="edit-gambar" class="mb-2 block text-sm font-semibold text-pine-900">Foto campaign <span class="font-normal text-pine-900/50">(opsional)</span></label>
-                    <input
-                        id="edit-gambar"
-                        name="gambar"
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.webp"
-                        @class([
-                            'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-pine-950 shadow-sm outline-none transition file:mr-3 file:rounded-lg file:border-0 file:bg-pine-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-pine-800 hover:file:bg-pine-100 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                            'border-red-300' => $isEditError && $errors->has('gambar'),
-                            'border-pine-200' => ! ($isEditError && $errors->has('gambar')),
-                        ])
-                    >
-                    <p class="mt-1.5 text-[11px] text-pine-900/50">Format JPG, JPEG, PNG, atau WEBP, maksimal 2 MB. Unggah file baru untuk mengganti foto lama.</p>
-                    @if ($isEditError)
-                        @error('gambar')
-                            <p data-edit-error class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
-                        @enderror
-                    @endif
-
-                    <div
-                        id="edit-gambar-preview-wrap"
-                        @class([
-                            'mt-3 flex flex-wrap items-center gap-4 rounded-xl border border-pine-100 bg-pine-50/50 p-3',
-                            'hidden' => ! $reopenGambarUrl,
-                        ])
-                    >
-                        <img
-                            id="edit-gambar-preview"
-                            src="{{ $reopenGambarUrl ?? '' }}"
-                            alt="Foto campaign saat ini"
-                            class="h-16 w-24 shrink-0 rounded-lg border border-pine-100 bg-white object-cover"
-                        >
-                        <div class="space-y-1.5">
-                            <a
-                                id="edit-gambar-link"
-                                href="{{ $reopenGambarUrl ?? '' }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="inline-flex items-center gap-1 text-xs font-semibold text-pine-800 underline-offset-2 hover:underline"
-                            >
-                                <x-icon name="eye" class="h-3.5 w-3.5" />
-                                Lihat foto saat ini
-                            </a>
-                            <label class="flex items-center gap-2 text-xs font-medium text-red-700">
-                                <input
-                                    id="edit-hapus_gambar"
-                                    type="checkbox"
-                                    name="hapus_gambar"
-                                    value="1"
-                                    @checked($isEditError && (bool) old('hapus_gambar'))
-                                    class="h-4 w-4 rounded border-red-300 text-red-600 focus:ring-red-500"
-                                >
-                                Hapus foto saat ini
-                            </label>
-                        </div>
+                    <div>
+                        <label for="edit_ikon_c" class="mb-1 block text-xs font-semibold text-[#0f3b2e]">Ikon</label>
+                        <select id="edit_ikon_c" name="ikon" required class="w-full rounded-xl border border-pine-200 px-3.5 py-2.5 text-sm text-ink outline-none">
+                            @foreach ($ikonOptions as $iconKey => $iconLabel)
+                                <option value="{{ is_string($iconKey) ? $iconKey : $iconLabel }}">
+                                    {{ is_string($iconLabel) ? $iconLabel : ucfirst($iconLabel) }}
+                                </option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
-
-                <div class="sm:col-span-2">
-                    <label for="edit-deskripsi" class="mb-2 block text-sm font-semibold text-pine-900">Deskripsi</label>
-                    <textarea
-                        id="edit-deskripsi"
-                        name="deskripsi"
-                        rows="3"
-                        maxlength="2000"
-                        required
-                        @class([
-                            'w-full rounded-xl border bg-white px-4 py-3 text-sm text-pine-950 shadow-sm outline-none transition placeholder:text-pine-900/35 focus:border-pine-500 focus:ring-4 focus:ring-pine-500/15',
-                            'border-red-300' => $isEditError && $errors->has('deskripsi'),
-                            'border-pine-200' => ! ($isEditError && $errors->has('deskripsi')),
-                        ])
-                    >{{ $isEditError ? old('deskripsi') : '' }}</textarea>
-                    @if ($isEditError)
-                        @error('deskripsi')
-                            <p data-edit-error class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
-                        @enderror
-                    @endif
+                <div>
+                    <label for="edit_gambar_c" class="mb-1 block text-xs font-semibold text-[#0f3b2e]">Ganti foto (opsional)</label>
+                    <input id="edit_gambar_c" name="gambar" type="file" accept="image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-pine-200 px-3 py-2 text-xs text-ink">
                 </div>
-
-                <label class="flex items-center gap-2 text-sm font-medium text-pine-900/80 sm:col-span-2">
-                    <input type="hidden" name="is_active" value="0">
-                    <input
-                        id="edit-is_active"
-                        type="checkbox"
-                        name="is_active"
-                        value="1"
-                        @checked($isEditError ? (bool) old('is_active') : false)
-                        class="h-4 w-4 rounded border-pine-300 text-pine-700 focus:ring-pine-500"
-                    >
-                    Campaign aktif (tampil dan menerima donasi bila batas waktu belum lewat)
+                <div>
+                    <label for="edit_deskripsi_c" class="mb-1 block text-xs font-semibold text-[#0f3b2e]">Deskripsi</label>
+                    <textarea id="edit_deskripsi_c" name="deskripsi" rows="3" required class="w-full rounded-xl border border-pine-200 px-3.5 py-2.5 text-sm text-ink outline-none focus:border-[#0f3b2e]"></textarea>
+                </div>
+                <label class="flex items-center gap-2 text-xs font-semibold text-[#0f3b2e]">
+                    <input id="edit_active_c" type="checkbox" name="is_active" value="1" class="h-4 w-4 rounded accent-[#0f3b2e]">
+                    Campaign aktif
                 </label>
 
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-pine-100 pt-5 sm:col-span-2">
-                    <div>
-                        <button
-                            id="edit-delete-button"
-                            type="submit"
-                            form="delete-campaign-form"
-                            formnovalidate
-                            @class([
-                                'inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:border-red-300 hover:bg-red-50',
-                                'hidden' => ! $reopenCanDelete,
-                            ])
-                        >
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                                <path d="M3 6h18" />
-                                <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                                <path d="M10 11v6M14 11v6" />
-                            </svg>
-                            Hapus campaign
-                        </button>
-
-                        <p
-                            id="edit-delete-locked"
-                            @class([
-                                'flex max-w-xs items-start gap-1.5 text-xs leading-relaxed text-pine-900/55',
-                                'hidden' => $reopenCanDelete || ! $reopenCampaign,
-                            ])
-                        >
-                            <x-icon name="shield-check" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-pine-600" />
-                            <span>Tidak dapat dihapus karena sudah ada riwayat donasi &mdash; gunakan tombol <strong>Tutup</strong>.</span>
-                        </p>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            data-edit-modal-close
-                            class="inline-flex items-center gap-1 rounded-full border border-pine-200 bg-white px-4 py-2.5 text-sm font-semibold text-pine-700 transition hover:bg-pine-50"
-                        >
-                            Batal
-                        </button>
-                        <button type="submit" class="btn btn-primary">
-                            Simpan perubahan
-                            <x-icon name="check" class="h-4 w-4" />
-                        </button>
-                    </div>
+                <div class="flex items-center justify-end gap-2 border-t border-pine-100 pt-4">
+                    <button type="button" data-campaign-edit-close class="rounded-full border border-pine-200 px-4 py-2 text-xs font-semibold text-[#0f3b2e] hover:bg-pine-50">Batal</button>
+                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-full bg-[#0f3b2e] px-5 py-2 text-xs font-semibold text-white hover:bg-[#14503f]">
+                        Simpan Perubahan
+                    </button>
                 </div>
-            </form>
-
-            <form
-                id="delete-campaign-form"
-                method="POST"
-                action="{{ $reopenCampaign ? route('admin.donasi.destroy', $reopenCampaign) : '' }}"
-                onsubmit="return confirm('Hapus permanen campaign ini beserta fotonya? Tindakan tidak dapat dibatalkan.')"
-                class="hidden"
-            >
-                @csrf
-                @method('DELETE')
             </form>
         </div>
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const modal = document.getElementById('edit-campaign-modal');
-            const form = document.getElementById('edit-campaign-form');
-            const deleteForm = document.getElementById('delete-campaign-form');
+        (() => {
+            const modal = document.getElementById('campaign-edit-modal');
+            const form = document.getElementById('campaign-edit-form');
+            if (!modal || !form) return;
 
-            if (! modal || ! form || ! deleteForm) {
-                return;
-            }
-
-            const subtitle = document.getElementById('edit-campaign-subtitle');
-            const expiredNotice = document.getElementById('edit-expired-notice');
-            const reachedNotice = document.getElementById('edit-reached-notice');
-            const idInput = document.getElementById('edit-campaign-id');
-            const judulInput = document.getElementById('edit-judul');
-            const targetInput = document.getElementById('edit-target_dana');
-            const batasInput = document.getElementById('edit-batas_waktu');
-            const kategoriInput = document.getElementById('edit-kategori');
-            const ikonInput = document.getElementById('edit-ikon');
-            const gambarInput = document.getElementById('edit-gambar');
-            const gambarPreviewWrap = document.getElementById('edit-gambar-preview-wrap');
-            const gambarPreview = document.getElementById('edit-gambar-preview');
-            const gambarLink = document.getElementById('edit-gambar-link');
-            const hapusGambarInput = document.getElementById('edit-hapus_gambar');
-            const deskripsiInput = document.getElementById('edit-deskripsi');
-            const activeInput = document.getElementById('edit-is_active');
-            const deleteButton = document.getElementById('edit-delete-button');
-            const deleteLocked = document.getElementById('edit-delete-locked');
-
-            const openModal = () => {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                document.body.classList.add('overflow-hidden');
+            const toggle = (show) => {
+                modal.classList.toggle('hidden', !show);
+                modal.classList.toggle('flex', show);
+                document.body.classList.toggle('overflow-hidden', show);
             };
 
-            const closeModal = () => {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-                document.body.classList.remove('overflow-hidden');
-            };
-
-            if (modal.dataset.reopen === '1') {
-                openModal();
-            }
-
-            document.querySelectorAll('[data-edit-campaign-trigger]').forEach((trigger) => {
-                trigger.addEventListener('click', () => {
-                    form.querySelectorAll('[data-edit-error]').forEach((el) => el.remove());
-                    form.querySelectorAll('.border-red-300').forEach((el) => {
-                        el.classList.remove('border-red-300');
-                        el.classList.add('border-pine-200');
-                    });
-
-                    form.action = trigger.dataset.updateUrl || '';
-                    deleteForm.action = trigger.dataset.deleteUrl || '';
-                    idInput.value = trigger.dataset.campaignId || '';
-                    judulInput.value = trigger.dataset.judul || '';
-                    targetInput.value = trigger.dataset.targetDana || '';
-                    batasInput.value = trigger.dataset.batasWaktu || '';
-                    kategoriInput.value = trigger.dataset.kategori || '';
-                    ikonInput.value = trigger.dataset.ikon || 'heart';
-                    deskripsiInput.value = trigger.dataset.deskripsi || '';
-                    activeInput.checked = trigger.dataset.isActive === '1';
-
-                    gambarInput.value = '';
-                    hapusGambarInput.checked = false;
-
-                    const gambarUrl = trigger.dataset.gambarUrl || '';
-                    if (gambarUrl) {
-                        gambarPreview.src = gambarUrl;
-                        gambarLink.href = gambarUrl;
-                        gambarPreviewWrap.classList.remove('hidden');
-                    } else {
-                        gambarPreview.removeAttribute('src');
-                        gambarLink.removeAttribute('href');
-                        gambarPreviewWrap.classList.add('hidden');
-                    }
-
-                    const canDelete = trigger.dataset.canDelete === '1';
-                    deleteButton.classList.toggle('hidden', ! canDelete);
-                    deleteLocked.classList.toggle('hidden', canDelete);
-
-                    subtitle.textContent = `Perbarui data "${trigger.dataset.judul || ''}".`;
-                    expiredNotice.classList.toggle('hidden', trigger.dataset.isExpired !== '1');
-                    reachedNotice.classList.toggle('hidden', trigger.dataset.isReached !== '1');
-
-                    openModal();
-                    judulInput.focus();
+            document.querySelectorAll('[data-campaign-edit-open]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    form.action = b.dataset.action || '#';
+                    document.getElementById('edit_judul_c').value = b.dataset.judul || '';
+                    document.getElementById('edit_target_c').value = b.dataset.target || '0';
+                    document.getElementById('edit_batas_c').value = b.dataset.batas || '';
+                    document.getElementById('edit_kategori_c').value = b.dataset.kategori || 'Donasi';
+                    document.getElementById('edit_ikon_c').value = b.dataset.ikon || 'heart';
+                    document.getElementById('edit_deskripsi_c').value = b.dataset.deskripsi || '';
+                    document.getElementById('edit_active_c').checked = b.dataset.active === '1';
+                    toggle(true);
                 });
             });
 
-            modal.querySelectorAll('[data-edit-modal-close]').forEach((btn) => {
-                btn.addEventListener('click', closeModal);
+            modal.querySelectorAll('[data-campaign-edit-close]').forEach((b) => b.addEventListener('click', () => toggle(false)));
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !modal.classList.contains('hidden')) toggle(false);
             });
-
-            document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && ! modal.classList.contains('hidden')) {
-                    closeModal();
-                }
-            });
-        });
+        })();
     </script>
+    {{-- Modal Tambah Laporan Penyaluran --}}
+    <div id="report-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-lg rounded-3xl bg-[#0f3b2e] p-6 text-white shadow-2xl ring-1 ring-white/10">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h3 class="text-lg font-semibold">Tambah Laporan Penyaluran</h3>
+                    <p id="report-modal-campaign" class="mt-0.5 text-xs text-white/70"></p>
+                </div>
+                <button type="button" onclick="closeReportModal()" class="rounded-full px-2 py-1 text-sm text-white/70 hover:bg-white/10 hover:text-white">&times;</button>
+            </div>
+
+            <form id="report-modal-form" method="POST" enctype="multipart/form-data" class="mt-5 space-y-4">
+                @csrf
+                <div>
+                    <label class="mb-1 block text-xs font-medium text-white/80">Judul Penyaluran</label>
+                    <input type="text" name="judul" required maxlength="120" placeholder="Contoh: Pembelian 50 sak semen"
+                        class="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#e58632]">
+                </div>
+
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-white/80">Nominal Disalurkan (Rp)</label>
+                        <input type="number" name="nominal_tersalurkan" required min="1" placeholder="500000"
+                            class="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#e58632]">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-white/80">Tanggal Penyaluran</label>
+                        <input type="date" name="tanggal_penyaluran" required value="{{ now()->toDateString() }}"
+                            class="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#e58632]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-medium text-white/80">Penerima (opsional)</label>
+                    <input type="text" name="penerima" maxlength="120" placeholder="Contoh: Panitia Pembangunan Asrama"
+                        class="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#e58632]">
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-medium text-white/80">Rincian Penggunaan Dana</label>
+                    <textarea name="deskripsi" required rows="3" placeholder="Jelaskan rincian barang/kegiatan yang dibiayai..."
+                        class="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#e58632]"></textarea>
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-medium text-white/80">Bukti Foto / Nota PDF (opsional, maks. 4 MB)</label>
+                    <input type="file" name="bukti_foto" accept=".jpg,.jpeg,.png,.webp,.pdf"
+                        class="w-full rounded-xl bg-white/10 px-3 py-2 text-xs text-white file:mr-3 file:rounded-lg file:border-0 file:bg-[#e58632] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeReportModal()" class="rounded-xl border border-white/20 px-4 py-2 text-xs font-semibold text-white/85 hover:bg-white/10">Batal</button>
+                    <button type="submit" class="btn-dash-orange rounded-xl px-5 py-2 text-xs font-semibold text-white">Simpan Laporan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openReportModal(campaignId, campaignTitle) {
+            const modal = document.getElementById('report-modal');
+            const form = document.getElementById('report-modal-form');
+            const title = document.getElementById('report-modal-campaign');
+
+            form.action = `/admin/donasi/${campaignId}/laporan`;
+            title.textContent = `Campaign: ${campaignTitle}`;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeReportModal() {
+            const modal = document.getElementById('report-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
+
 </x-layouts.dashboard>

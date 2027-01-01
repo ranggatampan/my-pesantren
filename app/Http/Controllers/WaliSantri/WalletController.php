@@ -4,13 +4,43 @@ namespace App\Http\Controllers\WaliSantri;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\WaliSantri\StoreTopUpRequest;
+use App\Models\TagihanSpp;
 use App\Services\WalletService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class WalletController extends Controller
 {
     public function __construct(private readonly WalletService $walletService) {}
+
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+        $wallet = $user->wallet()->firstOrCreate([]);
+
+        $topUps = $wallet->transactions()
+            ->where('jenis', 'topup')
+            ->latest()
+            ->limit(20)
+            ->get();
+
+        $tagihans = TagihanSpp::query()
+            ->whereHas('santri', fn ($query) => $query->where('user_id', $user->id))
+            ->with('santri')
+            ->orderByDesc('bulan_tahun')
+            ->latest()
+            ->get();
+
+        return view('wali-santri.ewallet', [
+            'user' => $user,
+            'wallet' => $wallet,
+            'topUps' => $topUps,
+            'tagihans' => $tagihans,
+            'servicesLocked' => $user->hasPendingSantriVerification(),
+        ]);
+    }
 
     public function store(StoreTopUpRequest $request): RedirectResponse
     {
@@ -30,8 +60,7 @@ class WalletController extends Controller
             throw $exception;
         }
 
-        return redirect()
-            ->route('parent.dashboard')
+        return back()
             ->with('success', 'Pengajuan top up sebesar Rp '.number_format($transaction->nominal, 0, ',', '.').' berhasil dikirim dan menunggu persetujuan admin.');
     }
 }

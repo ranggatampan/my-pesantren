@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\WaliSantri;
 
+use App\Models\Informasi;
 use App\Enums\PendaftaranStatus;
 use App\Enums\StatusDonasi;
 use App\Enums\StatusPesanan;
@@ -57,7 +58,11 @@ class DashboardController extends Controller
 
         $campaigns = Campaign::query()
             ->aktif()
-            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value)])
+            ->withCount([
+                'donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value),
+                'reports',
+            ])
+            ->withSum('reports as disbursed_sum', 'nominal_tersalurkan')
             ->latest()
             ->get();
 
@@ -92,10 +97,13 @@ class DashboardController extends Controller
                 ->values()
                 ->all(),
             'calendarKategoriOptions' => AcademicEvent::KATEGORI,
-            'announcements' => [
-                ['title' => 'Pembayaran SPP November', 'date' => '24 Okt 2026', 'body' => 'Mohon menyelesaikan administrasi sebelum tanggal 10 November 2026.'],
-                ['title' => 'Kunjungan Wali Santri', 'date' => '18 Okt 2026', 'body' => 'Kunjungan dibuka setiap Ahad pukul 08.00–15.00 WIB dengan pendaftaran mandiri.'],
-            ],
+            'informasis' => Informasi::query()
+                ->published()
+                ->whereIn('target_penerima', ['Wali Santri', 'Publik'])
+                ->latest('tanggal_publikasi')
+                ->latest('id')
+                ->limit(6)
+                ->get(),
         ]);
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\JenisKelamin;
 use App\Enums\PendaftaranStatus;
 use Database\Factories\SantriFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,21 +27,25 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'kartu_keluarga',
     'akta_kelahiran',
     'status_pendaftaran',
+    'status_santri',
+    'tanggal_nonaktif',
 ])]
 class Santri extends Model
 {
     /** @use HasFactory<SantriFactory> */
     use HasFactory;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    public const STATUS_SANTRI_LIST = [
+        'aktif' => 'Aktif',
+        'lulus' => 'Lulus',
+        'keluar' => 'Keluar',
+    ];
+
     protected function casts(): array
     {
         return [
             'tanggal_lahir' => 'date',
+            'tanggal_nonaktif' => 'date',
             'jenis_kelamin' => JenisKelamin::class,
             'status_pendaftaran' => PendaftaranStatus::class,
         ];
@@ -54,5 +59,17 @@ class Santri extends Model
     public function tagihanSpps(): HasMany
     {
         return $this->hasMany(TagihanSpp::class);
+    }
+
+    public function scopeAktif(Builder $query): Builder
+    {
+        return $query
+            ->where('status_pendaftaran', PendaftaranStatus::Diterima)
+            ->where('status_santri', 'aktif');
+    }
+
+    public function statusSantriLabel(): string
+    {
+        return self::STATUS_SANTRI_LIST[$this->status_santri] ?? 'Aktif';
     }
 }

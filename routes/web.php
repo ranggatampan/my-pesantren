@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\CampaignReportController as AdminCampaignReportController;
+use App\Http\Controllers\DonationReportController;
 use App\Http\Controllers\AcademicCalendarController;
+use App\Http\Controllers\Admin\InformasiController as AdminInformasiController;
 use App\Http\Controllers\Admin\AcademicCalendarController as AdminAcademicCalendarController;
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -38,6 +41,7 @@ Route::get('/', LandingController::class)->name('landing');
 Route::get('/psb', [PsbPortalController::class, 'create'])->name('psb.index');
 Route::get('/kalender', AcademicCalendarController::class)->name('kalender.index');
 Route::get('/donasi', DonationPortalController::class)->name('donasi.index');
+Route::get('/donasi/{campaign}/laporan', DonationReportController::class)->name('donasi.laporan');
 Route::post('/psb', [PsbPortalController::class, 'store'])->middleware(['throttle:5,1', EnsurePsbIsOpen::class])->name('psb.store');
 
 Route::post('/donasi', [LandingDonationController::class, 'store'])->middleware('throttle:6,1')->name('donasi.publik.store');
@@ -60,10 +64,17 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::patch('/kalender/{event}', [AdminAcademicCalendarController::class, 'update'])->name('kalender.update');
     Route::delete('/kalender/{event}', [AdminAcademicCalendarController::class, 'destroy'])->name('kalender.destroy');
     Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+    Route::get('/informasi', [AdminInformasiController::class, 'index'])->name('informasi.index');
+    Route::post('/informasi', [AdminInformasiController::class, 'store'])->name('informasi.store');
+    Route::patch('/informasi/{informasi}', [AdminInformasiController::class, 'update'])->name('informasi.update');
+    Route::delete('/informasi/{informasi}', [AdminInformasiController::class, 'destroy'])->name('informasi.destroy');
+
     Route::patch('/psb/toggle', [AdminPsbSettingController::class, 'toggle'])->name('psb.toggle');
     Route::patch('/psb/santri-count', [AdminPsbSettingController::class, 'updateSantriCount'])->name('psb.santri-count');
     Route::patch('/psb', [AdminPsbSettingController::class, 'updateInfo'])->name('psb.update');
     Route::patch('/santri/{santri}/status', [AdminSantriController::class, 'updateStatus'])->name('santri.status');
+    Route::patch('/santri/{santri}/keaktifan', [AdminSantriController::class, 'updateKeaktifan'])->name('santri.keaktifan');
+
 
     Route::get('/keuangan', AdminKeuanganController::class)->name('keuangan.index');
     Route::patch('/topup/{transaction}/approve', [AdminTopUpController::class, 'approve'])->name('topup.approve');
@@ -79,6 +90,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('/koperasi/{product}', [AdminProdukController::class, 'destroy'])->name('koperasi.destroy');
 
     Route::get('/donasi', AdminDonationController::class)->name('donasi.index');
+    Route::post('/donasi/{campaign}/laporan', [AdminCampaignReportController::class, 'store'])->name('donasi.laporan.store');
+    Route::delete('/donasi/laporan/{report}', [AdminCampaignReportController::class, 'destroy'])->name('donasi.laporan.destroy');
     Route::post('/donasi', [AdminCampaignController::class, 'store'])->name('donasi.store');
     Route::patch('/donasi/{campaign}', [AdminCampaignController::class, 'update'])->name('donasi.update');
     Route::patch('/donasi/{campaign}/tutup', [AdminCampaignController::class, 'close'])->name('donasi.close');
@@ -90,6 +103,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
 Route::middleware(['auth', 'role:wali_santri'])->prefix('parent')->name('parent.')->group(function () {
     Route::get('/dashboard', WaliSantriDashboardController::class)->name('dashboard');
+    Route::get('/e-wallet', [WaliSantriWalletController::class, 'index'])->name('ewallet');
     Route::post('/santri', [WaliSantriSantriController::class, 'store'])->middleware(EnsurePsbIsOpen::class)->name('santri.store');
 
     Route::post('/wallet/topup', [WaliSantriWalletController::class, 'store'])->middleware(EnsureWaliServicesUnlocked::class)->name('wallet.topup');
