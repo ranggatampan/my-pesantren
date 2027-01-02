@@ -18,8 +18,11 @@ class StoreDonationRequest extends FormRequest
     {
         return [
             'nominal' => ['required', 'integer', 'min:10000', 'max:100000000'],
+            'is_anonim' => ['nullable', 'boolean'],
+            'pesan' => ['nullable', 'string', 'max:500'],
         ];
     }
+
 
     /**
      * @return array<string, string>

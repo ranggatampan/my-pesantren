@@ -61,27 +61,28 @@
         [
             'label' => 'Traktir Santri',
             'icon' => 'shopping-bag',
-            'href' => route('parent.dashboard') . '#koperasi',
-            'active' => false,
+            'href' => route('parent.traktir'),
+            'active' => request()->routeIs('parent.traktir'),
         ],
         [
             'label' => 'Donasi',
             'icon' => 'hand-heart',
-            'href' => route('parent.dashboard') . '#donasi',
-            'active' => false,
+            'href' => route('parent.donasi'),
+            'active' => request()->routeIs('parent.donasi*'),
         ],
         [
-            'label' => 'Kalender Akademik',
-            'icon' => 'calendar',
-            'href' => route('parent.dashboard') . '#kalender',
-            'active' => false,
+            'label' => 'Kalender Akademik', 
+            'href' => route('parent.kalender'), 
+            'icon' => 'calendar', 
+            'active' => request()->routeIs('parent.kalender')
         ],
         [
-            'label' => 'Riwayat Pengeluaran',
-            'icon' => 'receipt',
-            'href' => route('parent.dashboard') . '#riwayat-pengeluaran',
-            'active' => false,
+            'label' => 'Riwayat Pengeluaran', 
+            'href' => route('parent.riwayat'), 
+            'icon' => 'clock', 
+            'active' => request()->routeIs('parent.riwayat')
         ],
+
 
     ];
 @endphp
@@ -184,24 +185,27 @@
             </div>
 
             <div class="mt-8 space-y-2.5 border-t border-pine-100 pt-5">
-                <a
-                    href="{{ route('landing') }}"
-                    title="Landing Page"
-                    class="sidebar-bottom-btn flex min-h-[44px] w-full items-center gap-3 rounded-xl bg-[#0f3b2e] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14503f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3b2e] focus-visible:ring-offset-2"
-                >
-                    <x-icon name="arrow-up-right" class="h-4 w-4 shrink-0" />
-                    <span class="sidebar-label whitespace-nowrap">Landing Page</span>
-                </a>
+                {{-- Tombol Daftar Santri Baru: HANYA muncul untuk Wali Santri --}}
+                @if (auth()->user()?->isWaliSantri())
+                    <a
+                        href="{{ route('psb.index') }}"
+                        class="relative flex w-full items-center justify-center rounded-xl bg-[#0f3b2e] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#08241c]"
+                        title="Daftar Santri Baru"
+                    >
+                        <x-icon name="plus" class="h-4 w-4 shrink-0 sm:absolute sm:left-3.5" />
+                        <span class="sidebar-label">Daftar Santri Baru</span>
+                    </a>
+                @endif
 
-                <form method="POST" action="{{ route('logout') }}">
+                <form method="POST" action="{{ route('logout') }}" class="w-full">
                     @csrf
                     <button
                         type="submit"
+                        class="relative flex w-full items-center justify-center rounded-xl bg-[#b91c1c] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#991b1b]"
                         title="Keluar"
-                        class="sidebar-bottom-btn flex min-h-[44px] w-full items-center gap-3 rounded-xl bg-[#9e1b1b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#7f1515] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9e1b1b] focus-visible:ring-offset-2"
                     >
-                        <x-icon name="log-out" class="h-4 w-4 shrink-0" />
-                        <span class="sidebar-label whitespace-nowrap">Keluar</span>
+                        <x-icon name="logout" class="h-4 w-4 shrink-0 sm:absolute sm:left-3.5" />
+                        <span class="sidebar-label">Keluar</span>
                     </button>
                 </form>
             </div>

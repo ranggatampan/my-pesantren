@@ -71,7 +71,7 @@
                                     <td class="py-3.5 pr-4">
                                         @if ($topUp->bukti_transfer)
                                             <a
-                                                href="{{ Storage::disk('public')->url($topUp->bukti_transfer) }}"
+                                                href="{{ route('bukti-topup.show', $tx) }}"
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 class="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#0f3b2e] transition hover:bg-pine-50"

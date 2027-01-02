@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['nama_produk', 'kategori', 'deskripsi', 'harga', 'satuan', 'ikon', 'badge', 'gambar', 'stok', 'is_active'])]
+#[Fillable(['nama_produk', 'kategori', 'deskripsi', 'harga', 'satuan', 'ikon', 'badge', 'gambar', 'gambar_posisi', 'stok', 'is_active'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -80,6 +80,7 @@ class Product extends Model
             'stok' => $this->stok,
             'tint_from' => $tintFrom,
             'tint_to' => $tintTo,
+            'image_position' => $this->gambar_posisi ?: '50% 50%',
         ];
     }
 }

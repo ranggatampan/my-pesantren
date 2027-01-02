@@ -1,5 +1,3 @@
-@use('Illuminate\Support\Facades\Storage')
-
 <x-layouts.dashboard
     title="E-Wallet & SPP"
     subtitle="Kelola saldo E-Wallet, ajukan top up, dan lunasi tagihan SPP santri."
@@ -55,7 +53,7 @@
                 </div>
             </section>
 
-                        {{-- 2. Rekening Pesantren (3 Lapis: Dinding Belakang + Kartu + Saku Melengkung) --}}
+            {{-- 2. Rekening Pesantren (3 Lapis: Dinding Belakang + Kartu + Saku Melengkung) --}}
             <div class="relative pt-10" aria-labelledby="rekening-heading">
                 {{-- Lapis 1: Dinding belakang dompet --}}
                 <div
@@ -81,7 +79,7 @@
                         </div>
                         <span class="text-lg font-extrabold tracking-tight drop-shadow-sm">BSI</span>
                     </div>
-                                        {{-- Bayangan lipatan dompet di bagian bawah kartu (tebal) --}}
+                    {{-- Bayangan lipatan dompet di bagian bawah kartu (tebal) --}}
                     <div
                         class="pointer-events-none absolute inset-x-0 bottom-0 h-20"
                         style="background: linear-gradient(to top, rgba(4, 18, 13, 0.96) 0%, rgba(4, 18, 13, 0.72) 48%, rgba(4, 18, 13, 0.25) 75%, transparent 100%);"
@@ -242,10 +240,10 @@
                 <div class="dash-scroll-light mt-5 space-y-3 pr-1" style="max-height: 460px; overflow-y: auto;">
                     @forelse ($topUps as $trx)
                         @php
-                            $statusVal = $trx->status->value ?? (string) $trx->status;
+                            $statusVal = $trx->status instanceof \BackedEnum ? $trx->status->value : (string) $trx->status;
                             $statusLabel = match ($statusVal) {
-                                'berhasil', 'approved', 'sukses' => 'Berhasil',
-                                'gagal', 'rejected', 'ditolak' => 'Ditolak',
+                                'success', 'berhasil', 'approved', 'sukses' => 'Berhasil',
+                                'failed', 'gagal', 'rejected', 'ditolak' => 'Ditolak',
                                 default => 'Menunggu',
                             };
                             $statusClass = match ($statusLabel) {
@@ -253,7 +251,7 @@
                                 'Ditolak' => 'bg-red-600 text-white',
                                 default => 'bg-[#e58632] text-white',
                             };
-                            $buktiUrl = $trx->bukti_transfer ? Storage::disk('public')->url($trx->bukti_transfer) : null;
+                            $buktiUrl = $trx->bukti_transfer ? route('bukti-topup.show', $trx) : null;
                         @endphp
                         <div class="flex items-center justify-between gap-4 rounded-2xl bg-white/10 p-4 ring-1 ring-white/10">
                             <div class="min-w-0">

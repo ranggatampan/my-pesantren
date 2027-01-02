@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\WaliSantri\TransactionHistoryController as WaliSantriTransactionHistoryController;
 use App\Http\Controllers\Admin\CampaignReportController as AdminCampaignReportController;
 use App\Http\Controllers\DonationReportController;
 use App\Http\Controllers\AcademicCalendarController;
@@ -32,9 +33,12 @@ use App\Http\Controllers\WaliSantri\KoperasiController as WaliSantriKoperasiCont
 use App\Http\Controllers\WaliSantri\SantriController as WaliSantriSantriController;
 use App\Http\Controllers\WaliSantri\TagihanController as WaliSantriTagihanController;
 use App\Http\Controllers\WaliSantri\WalletController as WaliSantriWalletController;
+use App\Http\Controllers\WaliSantri\AcademicCalendarController as WaliSantriAcademicCalendarController;
 use App\Http\Middleware\EnsurePsbIsOpen;
 use App\Http\Middleware\EnsureWaliServicesUnlocked;
 use Illuminate\Support\Facades\Route;
+use App\Models\Transaction;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/', LandingController::class)->name('landing');
 
@@ -104,8 +108,15 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 Route::middleware(['auth', 'role:wali_santri'])->prefix('parent')->name('parent.')->group(function () {
     Route::get('/dashboard', WaliSantriDashboardController::class)->name('dashboard');
     Route::get('/e-wallet', [WaliSantriWalletController::class, 'index'])->name('ewallet');
+    Route::get('/traktir-santri', [WaliSantriKoperasiController::class, 'index'])->name('traktir');
+    Route::get('/donasi', [WaliSantriDonationController::class, 'index'])->name('donasi');
+    Route::get('/donasi/{campaign}', [WaliSantriDonationController::class, 'show'])->name('donasi.show');
+    Route::get('/kalender', WaliSantriAcademicCalendarController::class)->name('kalender');
+    Route::get('/riwayat-pengeluaran', WaliSantriTransactionHistoryController::class)->name('riwayat');
     Route::post('/santri', [WaliSantriSantriController::class, 'store'])->middleware(EnsurePsbIsOpen::class)->name('santri.store');
-
+    Route::post('/koperasi/checkout-keranjang', [WaliSantriKoperasiController::class, 'checkoutCart'])
+        ->middleware(EnsureWaliServicesUnlocked::class)
+        ->name('koperasi.checkout-cart');
     Route::post('/wallet/topup', [WaliSantriWalletController::class, 'store'])->middleware(EnsureWaliServicesUnlocked::class)->name('wallet.topup');
     Route::patch('/tagihan/{tagihan}/bayar', [WaliSantriTagihanController::class, 'pay'])->middleware(EnsureWaliServicesUnlocked::class)->name('tagihan.bayar');
 
@@ -113,3 +124,23 @@ Route::middleware(['auth', 'role:wali_santri'])->prefix('parent')->name('parent.
 
     Route::post('/donasi/{campaign}/donasi', [WaliSantriDonationController::class, 'store'])->middleware(EnsureWaliServicesUnlocked::class)->name('donasi.store');
 });
+
+Route::middleware('auth')->get('/bukti-topup/{transaction}', function (Transaction $transaction) {
+    $user = request()->user();
+    $isOwner = $transaction->wallet && $transaction->wallet->user_id === $user->id;
+
+    abort_unless($user->isAdmin() || $isOwner, 403);
+
+    $path = $transaction->bukti_transfer;
+    abort_unless($path, 404);
+
+    if (Storage::disk('public')->exists($path)) {
+        return Storage::disk('public')->response($path);
+    }
+
+    if (Storage::disk('local')->exists($path)) {
+        return Storage::disk('local')->response($path);
+    }
+
+    abort(404);
+})->name('bukti-topup.show');

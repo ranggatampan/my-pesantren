@@ -75,9 +75,9 @@ class DonationService
         }
     }
 
-    public function donate(User $wali, Campaign $campaign, int $nominal): Donation
+    public function donate(User $wali, Campaign $campaign, int $nominal, bool $isAnonim = false, ?string $pesan = null): Donation
     {
-        return DB::transaction(function () use ($wali, $campaign, $nominal) {
+        return DB::transaction(function () use ($wali, $campaign, $nominal, $isAnonim, $pesan) {
             $lockedCampaign = Campaign::query()->lockForUpdate()->findOrFail($campaign->getKey());
 
             if (! $lockedCampaign->isOpen()) {
@@ -103,7 +103,9 @@ class DonationService
 
             $donation = $lockedCampaign->donations()->create([
                 'user_id' => $wali->getKey(),
+                'nama_donatur' => $isAnonim ? 'Hamba Allah' : $wali->name,
                 'nominal' => $nominal,
+                'pesan' => $pesan ? trim($pesan) : null,
                 'status' => StatusDonasi::Terverifikasi,
             ]);
 
