@@ -15,14 +15,20 @@ class DonationController extends Controller
     public function __invoke(Request $request): View
     {
         $campaigns = Campaign::query()
+            ->with([
+                'reports' => fn ($query) => $query->orderByDesc('tanggal_penyaluran')->orderByDesc('id'),
+            ])
             ->withCount([
                 'donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value),
                 'donations as all_donations_count',
+                'reports',
             ])
+            ->withSum('reports as disbursed_sum', 'nominal_tersalurkan')
             ->orderByDesc('is_active')
             ->orderBy('batas_waktu')
             ->orderBy('judul')
             ->get();
+
 
         $donations = Donation::query()
             ->with(['user', 'campaign'])

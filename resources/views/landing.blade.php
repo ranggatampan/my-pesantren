@@ -60,7 +60,9 @@
         @include('partials.landing.kopontren')
         @include('partials.landing.donasi')
         @include('partials.landing.kalender')
+        @include('partials.landing.informasi')
         @include('partials.landing.psb')
+
     </main>
 
     @include('partials.landing.footer')

@@ -15,8 +15,12 @@ class DonationPortalController extends Controller
 
         $baseQuery = Campaign::query()
             ->aktif()
-            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value)]);
-
+            ->withCount([
+                'donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value),
+                'reports',
+            ])
+            ->withSum('reports as disbursed_sum', 'nominal_tersalurkan');
+            
         $categories = Campaign::query()
             ->aktif()
             ->whereNotNull('kategori')

@@ -63,6 +63,18 @@
             </p>
         @endif
     </div>
+    
+    <div class="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-pine-50/70 px-3.5 py-2.5 text-xs">
+        <span class="text-pine-900/70">
+            Tersalurkan: <strong class="text-pine-950">Rp {{ number_format($campaign['disbursed'] ?? 0, 0, ',', '.') }}</strong>
+        </span>
+        <a
+            href="{{ $campaign['report_url'] ?? route('donasi.laporan', $campaign['id']) }}"
+            class="inline-flex items-center gap-1 font-semibold text-pine-700 underline-offset-2 hover:text-pine-950 hover:underline"
+        >
+            Laporan ({{ $campaign['reports_count'] ?? 0 }})
+        </a>
+    </div>
 
     <div class="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-emerald-900/10 pt-5">
         <p class="inline-flex items-center gap-2 text-xs font-medium text-pine-900/60">

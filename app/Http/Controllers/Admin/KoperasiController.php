@@ -18,11 +18,8 @@ class KoperasiController extends Controller
             ->withCount('orderItems')
             ->orderByDesc('is_active')
             ->orderBy('nama_produk')
-            ->get();
-
-        $editing = $request->filled('edit')
-            ? Product::query()->find($request->integer('edit'))
-            : null;
+            ->paginate(5)
+            ->withQueryString();
 
         $orders = Order::query()
             ->with(['user', 'santri', 'items.product'])
@@ -33,12 +30,11 @@ class KoperasiController extends Controller
         return view('admin.koperasi', [
             'user' => $request->user(),
             'products' => $products,
-            'editing' => $editing,
             'orders' => $orders,
             'setting' => KoperasiSetting::current(),
             'promoModes' => KoperasiSetting::PROMO_MODES,
             'summary' => [
-                'produkAktif' => $products->where('is_active', true)->count(),
+                'produkAktif' => Product::query()->where('is_active', true)->count(),
                 'pesananMenunggu' => Order::query()->where('status', StatusPesanan::Pending->value)->count(),
                 'totalSelesai' => (int) Order::query()->where('status', StatusPesanan::Selesai->value)->sum('total_harga'),
             ],

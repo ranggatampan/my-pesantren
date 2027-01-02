@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\JenisTransaksi;
-use App\Enums\PendaftaranStatus;
 use App\Enums\StatusTagihan;
 use App\Enums\StatusTransaksi;
 use App\Http\Controllers\Controller;
@@ -33,8 +32,9 @@ class KeuanganController extends Controller
             ->limit(15)
             ->get();
 
+        // Hanya santri diterima & masih aktif yang bisa dibuatkan tagihan SPP baru
         $santris = Santri::query()
-            ->where('status_pendaftaran', PendaftaranStatus::Diterima)
+            ->aktif()
             ->orderBy('nama_lengkap')
             ->get();
 

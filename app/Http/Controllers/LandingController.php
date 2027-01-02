@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use App\Models\Informasi;
 use App\Enums\StatusDonasi;
 use App\Models\AcademicCalendarSetting;
 use App\Models\AcademicEvent;
@@ -21,12 +21,17 @@ class LandingController extends Controller
         $activeCampaignsCount = (clone $activeCampaignsQuery)->count();
 
         $campaigns = $activeCampaignsQuery
-            ->withCount(['donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value)])
+            ->withCount([
+                'donations as donors_count' => fn ($query) => $query->where('status', StatusDonasi::Terverifikasi->value),
+                'reports',
+            ])
+            ->withSum('reports as disbursed_sum', 'nominal_tersalurkan')
             ->latest()
             ->limit(3)
             ->get()
             ->map(fn (Campaign $campaign): array => $campaign->toLandingCard())
             ->all();
+
 
         $products = Product::query()
             ->tersedia()
@@ -106,6 +111,14 @@ class LandingController extends Controller
             'schedule' => $psbSetting->scheduleRows(),
             'calendarSetting' => AcademicCalendarSetting::current(),
             'upcomingEvents' => AcademicEvent::query()->publik()->mendatang()->limit(4)->get(),
+            'informasis' => Informasi::query()
+                ->published()
+                ->where('target_penerima', 'Publik')
+                ->latest('tanggal_publikasi')
+                ->latest('id')
+                ->limit(3)
+                ->get(),
+
         ]);
     }
 }

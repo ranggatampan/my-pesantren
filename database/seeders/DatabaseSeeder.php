@@ -17,5 +17,7 @@ class DatabaseSeeder extends Seeder
         $this->call(RoleUserSeeder::class);
         $this->call(KoperasiSeeder::class);
         $this->call(DonasiSeeder::class);
+        $this->call(AcademicCalendar2027Seeder::class);
+
     }
 }

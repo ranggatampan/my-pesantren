@@ -28,6 +28,7 @@ class ProdukRequest extends FormRequest
             'hapus_gambar' => ['sometimes', 'boolean'],
             'stok' => ['required', 'integer', 'min:0', 'max:100000'],
             'is_active' => ['sometimes', 'boolean'],
+            'gambar_posisi' => ['nullable', 'string', 'max:30', 'regex:/^\d{1,3}%\s+\d{1,3}%$/'],
         ];
     }
 
